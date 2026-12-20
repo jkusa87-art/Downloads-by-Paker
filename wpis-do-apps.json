@@ -1,0 +1,53 @@
+{
+  "id": "downloads",
+  "name": "Pobieranie by Paker",
+  "nameEn": "Downloads by Paker",
+  "repo": "jkusa87-art/Downloads-by-Paker",
+  "asset": "Downloads-Windows.exe",
+  "silentArgs": "/S",
+  "uninstallKey": "PakerDownloads",
+  "exe": "Downloads by Paker.exe",
+  "icon": "https://jkusa87-art.github.io/img/downloads.png",
+  "page": "https://jkusa87-art.github.io/Downloads-by-Paker/",
+  "web": "https://jkusa87-art.github.io/Downloads-by-Paker/",
+  "android": {
+    "package": "io.github.jkusa87art.downloads",
+    "asset": "Downloads-Android.apk"
+  },
+  "about": {
+    "pl": "Menedżer pobierania: kilka połączeń naraz dla jednego pliku, wznawianie przerwanych pobierań, kolejka, limit prędkości, weryfikacja sumy SHA-256 i dodawanie wielu adresów naraz. Na Androidzie korzysta z systemowego menedżera pobierań.",
+    "en": "Download manager: several connections for one file, resuming interrupted downloads, a queue, a speed limit, SHA-256 verification and adding many addresses at once. On Android it uses the system download manager.",
+    "de": "Download-Manager: mehrere Verbindungen pro Datei, Fortsetzen unterbrochener Downloads, Warteschlange, Geschwindigkeitsbegrenzung, SHA-256-Prüfung und mehrere Adressen auf einmal. Unter Android wird der System-Downloadmanager genutzt.",
+    "fr": "Gestionnaire de téléchargement : plusieurs connexions par fichier, reprise des téléchargements interrompus, file d’attente, limite de vitesse, vérification SHA-256 et ajout de plusieurs adresses à la fois. Sous Android, il utilise le gestionnaire du système.",
+    "es": "Gestor de descargas: varias conexiones por archivo, reanudación de descargas interrumpidas, cola, límite de velocidad, verificación SHA-256 y varias direcciones a la vez. En Android usa el administrador de descargas del sistema.",
+    "it": "Gestore di download: più connessioni per file, ripresa dei download interrotti, coda, limite di velocità, verifica SHA-256 e aggiunta di più indirizzi insieme. Su Android usa il gestore di sistema.",
+    "pt": "Gestor de transferências: várias ligações por ficheiro, retoma de transferências interrompidas, fila, limite de velocidade, verificação SHA-256 e vários endereços de uma vez. No Android usa o gestor do sistema.",
+    "nl": "Downloadmanager: meerdere verbindingen per bestand, onderbroken downloads hervatten, wachtrij, snelheidslimiet, SHA-256-controle en meerdere adressen tegelijk toevoegen. Op Android wordt de systeemdownloadmanager gebruikt.",
+    "cs": "Správce stahování: více spojení na soubor, navázání přerušených stahování, fronta, omezení rychlosti, ověření SHA-256 a přidání více adres najednou. V Androidu používá systémového správce.",
+    "sk": "Správca sťahovania: viac spojení na súbor, pokračovanie prerušených sťahovaní, fronta, obmedzenie rýchlosti, overenie SHA-256 a pridanie viacerých adries naraz. V Androide používa systémového správcu.",
+    "uk": "Менеджер завантажень: кілька з’єднань на файл, докачування перерваних завантажень, черга, обмеження швидкості, перевірка SHA-256 і додавання багатьох адрес одразу. В Android використовує системний менеджер.",
+    "ru": "Менеджер загрузок: несколько соединений на файл, докачка прерванных загрузок, очередь, ограничение скорости, проверка SHA-256 и добавление многих адресов сразу. В Android использует системный менеджер.",
+    "tr": "İndirme yöneticisi: dosya başına birden çok bağlantı, yarım kalan indirmeleri sürdürme, sıra, hız sınırı, SHA-256 doğrulaması ve birçok adresi birden ekleme. Android’de sistem indirme yöneticisini kullanır.",
+    "zh": "下载管理器：单个文件多连接、断点续传、队列、速度限制、SHA-256 校验，可一次添加多个地址。在 Android 上使用系统下载管理器。"
+  },
+  "platforms": {
+    "pl": "Windows · Android · Linux · przeglądarka",
+    "en": "Windows · Android · Linux · web",
+    "de": "Windows · Android · Linux · Web",
+    "fr": "Windows · Android · Linux · web",
+    "es": "Windows · Android · Linux · web",
+    "it": "Windows · Android · Linux · web",
+    "pt": "Windows · Android · Linux · web",
+    "nl": "Windows · Android · Linux · web",
+    "cs": "Windows · Android · Linux · prohlížeč",
+    "sk": "Windows · Android · Linux · prehliadač",
+    "uk": "Windows · Android · Linux · браузер",
+    "ru": "Windows · Android · Linux · браузер",
+    "tr": "Windows · Android · Linux · tarayıcı",
+    "zh": "Windows · Android · Linux · 网页版"
+  },
+  "downloads": {
+    "linux": "Downloads-Linux.AppImage"
+  },
+  "category": "narzedzia"
+}

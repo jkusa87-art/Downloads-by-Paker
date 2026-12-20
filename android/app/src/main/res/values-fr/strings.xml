@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Téléchargements by Paker</string>
+    <string name="share_title">Partager</string>
+    <string name="save_failed">Impossible d’enregistrer le fichier</string>
+    <string name="saved">Enregistré dans Téléchargements, dossier « Downloads by Paker »</string>
+    <string name="share_failed">Partage impossible</string>
+    <string name="no_app">Aucune application ne peut ouvrir cette adresse</string>
+</resources>

@@ -1,0 +1,37 @@
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+android {
+    namespace 'io.github.jkusa87art.downloads'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.jkusa87art.downloads'
+        minSdk 24
+        targetSdk 34
+        // wersja z tagu wydania (np. v1.0.1 -> 1.0.1 / 10001)
+        versionName((project.findProperty('verName') ?: '0.1.0') as String)
+        versionCode((project.findProperty('verCode') ?: '100') as Integer)
+    }
+    // wspólny klucz rodziny Paker (alias „paker”), w GitHub Actions z sekretów
+    signingConfigs {
+        paker {
+            def ks = System.getenv('PAKER_KS_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('PAKER_KS_PASS')
+                keyAlias 'paker'
+                keyPassword System.getenv('PAKER_KS_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig(System.getenv('PAKER_KS_FILE') ? signingConfigs.paker : signingConfigs.debug)
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.core:core:1.13.1'
+}

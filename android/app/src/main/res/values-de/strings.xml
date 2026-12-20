@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Downloads by Paker</string>
+    <string name="share_title">Teilen</string>
+    <string name="save_failed">Datei konnte nicht gespeichert werden</string>
+    <string name="saved">In Downloads im Ordner „Downloads by Paker“ gespeichert</string>
+    <string name="share_failed">Teilen fehlgeschlagen</string>
+    <string name="no_app">Keine App kann diese Adresse öffnen</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Downloads by Paker</string>
+    <string name="share_title">Delen</string>
+    <string name="save_failed">Bestand opslaan mislukt</string>
+    <string name="saved">Opgeslagen in Downloads, in de map ‘Downloads by Paker’</string>
+    <string name="share_failed">Delen mislukt</string>
+    <string name="no_app">Geen app kan dit adres openen</string>
+</resources>
