@@ -196,3 +196,12 @@ const waitFor = async (fn, ms, what) => { const t = Date.now(); for (;;) { const
   console.log('OK');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// Paker Design System: bound installer motion to one cycle and honor Windows preferences.
+{
+  const installer = require('node:fs').readFileSync(require('node:path').join(__dirname, '../desktop/installer/downloads.nsi'), 'utf8');
+  assert.match(installer, /SystemParametersInfoW\(i 0x1042/);
+  assert.match(installer, /\$\{If\} \$1 != 0\s+\$\{AndIf\} \$0 != 0\s+\$\{NSD_CreateTimer\} WelcomeAnimTick 200/);
+  assert.match(installer, /\$\{If\} \$AnimIdx >= 6\s+\$\{NSD_KillTimer\} WelcomeAnimTick/);
+  assert.match(installer, /Function WelcomeAnimLeave\s+\$\{NSD_KillTimer\} WelcomeAnimTick/);
+}

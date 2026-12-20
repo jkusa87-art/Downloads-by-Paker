@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Downloads by Paker"
 !define EXE "Downloads by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.1.1"
+  !define VERSION "0.1.2"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
@@ -62,12 +62,22 @@ Function WelcomeAnimShow
   File "/oname=$PLUGINSDIR\wa4.bmp" "welcome-4.bmp"
   StrCpy $AnimIdx 0
   StrCpy $AnimImg ""
-  ${NSD_CreateTimer} WelcomeAnimTick 200
+  ; Play only when Windows allows client-area animation.
+  Push $0
+  Push $1
+  System::Call 'user32::SystemParametersInfoW(i 0x1042, i 0, *i .r0, i 0)i.r1'
+  ${If} $1 != 0
+  ${AndIf} $0 != 0
+    ${NSD_CreateTimer} WelcomeAnimTick 200
+  ${EndIf}
+  Pop $1
+  Pop $0
 FunctionEnd
 Function WelcomeAnimTick
   Push $0
   IntOp $AnimIdx $AnimIdx + 1
   ${If} $AnimIdx >= 6
+    ${NSD_KillTimer} WelcomeAnimTick
     StrCpy $AnimIdx 0
   ${EndIf}
   ${If} $AnimIdx > 3
