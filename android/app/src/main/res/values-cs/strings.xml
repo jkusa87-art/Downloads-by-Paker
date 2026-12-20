@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Stahování by Paker</string>
+    <string name="share_title">Sdílet</string>
+    <string name="save_failed">Soubor se nepodařilo uložit</string>
+    <string name="saved">Uloženo do Stažených souborů, složka „Downloads by Paker“</string>
+    <string name="share_failed">Sdílení se nezdařilo</string>
+    <string name="no_app">Žádná aplikace tuto adresu neotevře</string>
+</resources>

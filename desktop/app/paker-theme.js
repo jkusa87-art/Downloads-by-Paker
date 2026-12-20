@@ -1,0 +1,287 @@
+/* Paker: przełącznik motywu (jak w systemie / jasny / ciemny). Domyślnie „jak w systemie”.
+   Jedna ikona w prawym górnym rogu; kliknięcie przełącza po kolei: system -> jasny -> ciemny.
+   Ustawia document.documentElement.dataset.theme = "light" | "dark" (wynik) oraz dataset.themePref = "system" | "light" | "dark".
+   Przycisk trafia do elementu z atrybutem data-theme-slot, a gdy go nie ma, do <header> (na końcu), a w ostateczności jest pływający. */
+(function () {
+  'use strict';
+  var KEY = 'paker-theme', root = document.documentElement;
+  var L = {
+    en: ['Theme: follow system', 'Theme: light', 'Theme: dark'],
+    pl: ['Motyw: jak w systemie', 'Motyw: jasny', 'Motyw: ciemny'],
+    de: ['Design: wie System', 'Design: hell', 'Design: dunkel'],
+    fr: ['Thème : comme le système', 'Thème : clair', 'Thème : sombre'],
+    es: ['Tema: como el sistema', 'Tema: claro', 'Tema: oscuro'],
+    it: ['Tema: come il sistema', 'Tema: chiaro', 'Tema: scuro'],
+    pt: ['Tema: como o sistema', 'Tema: claro', 'Tema: escuro'],
+    nl: ['Thema: zoals systeem', 'Thema: licht', 'Thema: donker'],
+    cs: ['Motiv: podle systému', 'Motiv: světlý', 'Motiv: tmavý'],
+    sk: ['Motív: podľa systému', 'Motív: svetlý', 'Motív: tmavý'],
+    uk: ['Тема: як у системі', 'Тема: світла', 'Тема: темна'],
+    ru: ['Тема: как в системе', 'Тема: светлая', 'Тема: тёмная'],
+    tr: ['Tema: sistem gibi', 'Tema: açık', 'Tema: koyu'],
+    zh: ['主题：跟随系统', '主题：浅色', '主题：深色']
+  };
+  var ORDER = ['system', 'light', 'dark'];
+  var ICON = {
+    system: '<path d="M12 3a9 9 0 1 0 0 18V3z"/><circle cx="12" cy="12" r="9" fill="none"/>',
+    light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" fill="none"/>',
+    dark: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
+  };
+  var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null, btn;
+  function lang() { var c = (root.lang || navigator.language || 'en').slice(0, 2).toLowerCase(); return L[c] ? c : 'en'; }
+  function tSel() { var e = document.getElementById('setTheme') || document.getElementById('theme'); return e && e.tagName === 'SELECT' ? e : null; }
+  function tChk() { var e = document.getElementById('dark'); return e && e.tagName === 'INPUT' && e.type === 'checkbox' ? e : null; }
+  function get() {
+    var tc = tChk(); if (tc) return tc.checked ? 'dark' : 'light';
+    var ts = tSel(); if (ts) { var tv = ts.value; return tv === 'light' || tv === 'dark' ? tv : 'system'; }
+    return get0();
+  }
+  function get0() { var v = null; try { v = localStorage.getItem(KEY); } catch (e) { /* brak dostępu do pamięci */ } return ORDER.indexOf(v) >= 0 ? v : 'system'; }
+  function apply(pref) {
+    if (tSel() || tChk()) { if (btn) { btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' + ICON[pref] + '</svg>'; btn.title = btn.ariaLabel = L[lang()][ORDER.indexOf(pref)]; } return; }
+    var res = pref === 'system' ? (mq && mq.matches ? 'dark' : 'light') : pref;
+    root.dataset.themePref = pref; root.dataset.theme = res;
+    root.style.colorScheme = res;
+    if (btn) {
+      btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' + ICON[pref] + '</svg>';
+      btn.title = btn.ariaLabel = L[lang()][ORDER.indexOf(pref)];
+    }
+  }
+  function set(pref) {
+    var tc = tChk();
+    if (tc) { tc.checked = pref === 'dark'; tc.dispatchEvent(new Event('change', { bubbles: true })); apply(get()); return; }
+    var ts = tSel();
+    if (ts) {
+      var has = function (v) { return Array.prototype.some.call(ts.options, function (o) { return o.value === v; }); };
+      var want = pref === 'system' ? (has('auto') ? 'auto' : 'system') : pref;
+      ts.value = want; ts.dispatchEvent(new Event('change', { bubbles: true })); apply(get()); return;
+    } try { localStorage.setItem(KEY, pref); } catch (e) { /* ignoruj */ } apply(pref); }
+  var bar;
+  function place() {
+    if (!bar) return;
+    bar.style.top = '8px';
+    root.style.setProperty('--paker-bar-w', bar.offsetWidth + 'px');
+  }
+  function mount() {
+    bar = document.getElementById('paker-bar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'paker-bar'; document.body.appendChild(bar); }
+    root.classList.add('paker-bar');
+    if (document.getElementById('paker-theme')) { btn = document.getElementById('paker-theme'); }
+    else { btn = document.createElement('button'); btn.id = 'paker-theme'; btn.type = 'button'; }
+    bar.appendChild(btn);
+    btn.addEventListener('click', function () { var o = tChk() ? ['light', 'dark'] : ORDER; set(o[(o.indexOf(get()) + 1) % o.length]); });
+    apply(get());
+    var ts0 = tSel() || tChk(); if (ts0) ts0.addEventListener('change', function () { apply(get()); });
+    mountLang();
+    mountFav();
+    mountSettings();
+    place(); window.addEventListener('resize', place); setTimeout(place, 300); setTimeout(place, 1500);
+  }
+
+  /* ───── wybór języka: kółko z flagą obok ikony motywu, po kliknięciu lista języków ───── */
+  var CODES = ['en','pl','de','fr','es','it','pt','nl','cs','sk','uk','ru','tr','zh'];
+  var NAMES = { en: 'English', pl: 'Polski', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano', pt: 'Português', nl: 'Nederlands', cs: 'Čeština', sk: 'Slovenčina', uk: 'Українська', ru: 'Русский', tr: 'Türkçe', zh: '中文' };
+  var SYSNAME = { en: 'System language', pl: 'Język systemu', de: 'Systemsprache', fr: 'Langue du système', es: 'Idioma del sistema', it: 'Lingua di sistema', pt: 'Idioma do sistema', nl: 'Systeemtaal', cs: 'Jazyk systému', sk: 'Jazyk systému', uk: 'Мова системи', ru: 'Язык системы', tr: 'Sistem dili', zh: '系统语言' };
+  var LANGLABEL = { en: 'Language', pl: 'Język', de: 'Sprache', fr: 'Langue', es: 'Idioma', it: 'Lingua', pt: 'Idioma', nl: 'Taal', cs: 'Jazyk', sk: 'Jazyk', uk: 'Мова', ru: 'Язык', tr: 'Dil', zh: '语言' };
+  var star = function (cx, cy, r, f) { var p = []; for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.4 : r; p.push((cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1)); } return '<polygon fill="' + f + '" points="' + p.join(' ') + '"/>'; };
+  var H = function (a, b, c) { return '<rect width="60" height="14" fill="' + a + '"/><rect y="13" width="60" height="14" fill="' + b + '"/><rect y="26" width="60" height="14" fill="' + c + '"/>'; };
+  var Vt = function (a, b, c) { return '<rect width="21" height="40" fill="' + a + '"/><rect x="20" width="21" height="40" fill="' + b + '"/><rect x="39" width="21" height="40" fill="' + c + '"/>'; };
+  var FLAG = {
+    pl: '<rect width="60" height="20" fill="#fff"/><rect y="20" width="60" height="20" fill="#dc143c"/>',
+    en: '<rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="7"/>',
+    de: H('#000', '#d00', '#ffce00'),
+    fr: Vt('#0055a4', '#fff', '#ef4135'),
+    es: '<rect width="60" height="40" fill="#c60b1e"/><rect y="10" width="60" height="20" fill="#ffc400"/>',
+    it: Vt('#009246', '#fff', '#ce2b37'),
+    pt: '<rect width="60" height="40" fill="#ff0000"/><rect width="24" height="40" fill="#006600"/><circle cx="24" cy="20" r="7" fill="#ffd400"/><circle cx="24" cy="20" r="4" fill="#fff"/>',
+    nl: H('#ae1c28', '#fff', '#21468b'),
+    cs: '<rect width="60" height="20" fill="#fff"/><rect y="20" width="60" height="20" fill="#d7141a"/><path d="M0 0L34 20L0 40z" fill="#11457e"/>',
+    sk: H('#fff', '#0b4ea2', '#ee1c25') + '<path d="M20 9h12v13c0 5-6 8-6 8s-6-3-6-8z" fill="#ee1c25" stroke="#fff" stroke-width="1.2"/><path d="M26 12v13M22 17h8" stroke="#fff" stroke-width="2.2"/>',
+    uk: '<rect width="60" height="20" fill="#0057b7"/><rect y="20" width="60" height="20" fill="#ffd700"/>',
+    ru: H('#fff', '#0039a6', '#d52b1e'),
+    tr: '<rect width="60" height="40" fill="#e30a17"/><circle cx="27" cy="20" r="10" fill="#fff"/><circle cx="30" cy="20" r="8" fill="#e30a17"/>' + star(38, 20, 5, '#fff'),
+    zh: '<rect width="60" height="40" fill="#de2910"/>' + star(22, 13, 7, '#ffde00') + star(33, 5, 2.2, '#ffde00') + star(37, 11, 2.2, '#ffde00') + star(37, 18, 2.2, '#ffde00') + star(33, 24, 2.2, '#ffde00')
+  };
+  var flagSvg = function (c, px) { return '<svg viewBox="10 0 40 40" width="' + px + '" height="' + px + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + FLAG[c] + '</svg>'; };
+  var globeSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>';
+  var lbtn, pop;
+  function selEl() { var ids = ['lang', 'langSel', 'langBtn', 'setLang', 'language']; for (var i = 0; i < ids.length; i++) { var s = document.getElementById(ids[i]); if (s && s.tagName === 'SELECT') return s; } return null; }
+  function selCodes(s) { return Array.prototype.map.call(s.options, function (o) { return o.value; }).filter(function (c) { return CODES.indexOf(c) >= 0; }); }
+  function stored() { var v = null; try { v = localStorage.getItem('paker-lang') || localStorage.getItem('lang'); } catch (e) { /* brak dostępu */ } return v; }
+  function sysCode() { var c = (navigator.language || 'en').slice(0, 2).toLowerCase(); return CODES.indexOf(c) >= 0 ? c : 'en'; }
+  function langBtns() { return Array.prototype.slice.call(document.querySelectorAll('.lang button[data-lang]')); }
+  function avail() { var se = selEl(); if (se) { var sc = selCodes(se); return sc.length ? sc : CODES; } var b = langBtns(); return b.length ? b.map(function (x) { return x.getAttribute('data-lang'); }).filter(function (c) { return CODES.indexOf(c) >= 0; }) : CODES; }
+  function pref() { var s = selEl(); if (s) { var sv = s.value; return CODES.indexOf(sv) >= 0 ? sv : 'system'; } var b = langBtns().filter(function (x) { return x.getAttribute('aria-pressed') === 'true'; }); if (b.length) return b[0].getAttribute('data-lang'); return stored() || 'system'; }
+  function resolved() { var v = pref(); if (CODES.indexOf(v) >= 0) return v; var d = (root.lang || '').slice(0, 2).toLowerCase(); return CODES.indexOf(d) >= 0 && v !== 'system' ? d : sysCode(); }
+  function chooseLang(code) {
+    closePop();
+    var s = selEl(), bl = s ? [] : langBtns();
+    if (bl.length) {
+      var av = avail(), tgt = code === 'system' ? (av.indexOf(sysCode()) >= 0 ? sysCode() : av[av.length - 1]) : code;
+      bl.forEach(function (x) { if (x.getAttribute('data-lang') === tgt) x.click(); });
+      setTimeout(updLang, 0); return;
+    }
+    if (s) {
+      var want = code === 'system' ? (Array.prototype.some.call(s.options, function (o) { return o.value === 'system' || o.value === 'auto'; }) ? (Array.prototype.some.call(s.options, function (o) { return o.value === 'auto'; }) ? 'auto' : 'system') : sysCode()) : code;
+      s.value = want;
+      if (s.value === want) { s.dispatchEvent(new Event('change', { bubbles: true })); setTimeout(updLang, 0); return; }
+    }
+    try { localStorage.setItem('paker-lang', code); localStorage.setItem('lang', code === 'system' ? sysCode() : code); } catch (e) { /* ignoruj */ }
+    location.reload();
+  }
+  function updLang() {
+    if (!lbtn) return;
+    var c = resolved();
+    lbtn.innerHTML = flagSvg(c, 36);
+    lbtn.title = lbtn.ariaLabel = LANGLABEL[c] + ': ' + (pref() === 'system' || CODES.indexOf(pref()) < 0 ? SYSNAME[c] + ' – ' : '') + NAMES[c];
+  }
+  function closePop() { if (pop) { pop.remove(); pop = null; } document.removeEventListener('mousedown', outside, true); document.removeEventListener('keydown', onKey, true); }
+  function outside(e) { if (pop && !pop.contains(e.target) && e.target !== lbtn && !lbtn.contains(e.target)) closePop(); }
+  function onKey(e) { if (e.key === 'Escape') { closePop(); lbtn.focus(); } }
+  function openPop() {
+    if (pop) { closePop(); return; }
+    var c = resolved(), cur = pref();
+    pop = document.createElement('div'); pop.id = 'paker-lang-pop'; pop.setAttribute('role', 'listbox');
+    var A = avail(), items = ((A === CODES || selEl()) ? [['system', SYSNAME[c], globeSvg]] : []).concat(A.map(function (k) { return [k, NAMES[k], '<span class="pl-f">' + flagSvg(k, 22) + '</span>']; }));
+    items.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('data-notr', '');
+      if (it[0] === cur || (it[0] === 'system' && CODES.indexOf(cur) < 0)) b.className = 'on';
+      b.innerHTML = (it[0] === 'system' ? '<span class="pl-f pl-g">' + it[2] + '</span>' : it[2]) + '<span>' + it[1] + '</span>';
+      b.addEventListener('click', function () { chooseLang(it[0]); });
+      pop.appendChild(b);
+    });
+    document.body.appendChild(pop);
+    var r = lbtn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.max(4, Math.min(innerWidth - w - 4, r.right - w));
+    var top = r.bottom + 6; if (top + h > innerHeight - 4) top = Math.max(4, r.top - h - 6);
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    document.addEventListener('mousedown', outside, true); document.addEventListener('keydown', onKey, true);
+  }
+
+  /* ───── „Dodaj do ulubionych”: gwiazdka w tym samym pasku (tylko w przeglądarce) ───── */
+  var FAV = {
+    pl: ['Dodaj do ulubionych', 'Naciśnij {k}, aby dodać tę stronę do ulubionych.', 'Otwórz menu przeglądarki i wybierz „Dodaj do zakładek”.'],
+    en: ['Add to favorites', 'Press {k} to add this page to your favorites.', 'Open the browser menu and choose “Add bookmark”.'],
+    de: ['Zu Favoriten hinzufügen', 'Drücke {k}, um diese Seite zu den Favoriten hinzuzufügen.', 'Öffne das Browsermenü und wähle „Lesezeichen hinzufügen“.'],
+    fr: ['Ajouter aux favoris', 'Appuyez sur {k} pour ajouter cette page aux favoris.', 'Ouvrez le menu du navigateur et choisissez « Ajouter un favori ».'],
+    es: ['Añadir a favoritos', 'Pulsa {k} para añadir esta página a favoritos.', 'Abre el menú del navegador y elige «Añadir marcador».'],
+    it: ['Aggiungi ai preferiti', 'Premi {k} per aggiungere questa pagina ai preferiti.', 'Apri il menu del browser e scegli «Aggiungi segnalibro».'],
+    pt: ['Adicionar aos favoritos', 'Prima {k} para adicionar esta página aos favoritos.', 'Abra o menu do navegador e escolha «Adicionar marcador».'],
+    nl: ['Toevoegen aan favorieten', 'Druk op {k} om deze pagina aan je favorieten toe te voegen.', 'Open het browsermenu en kies “Bladwijzer toevoegen”.'],
+    cs: ['Přidat do oblíbených', 'Stiskněte {k} a přidejte tuto stránku do oblíbených.', 'Otevřete nabídku prohlížeče a zvolte „Přidat záložku“.'],
+    sk: ['Pridať do obľúbených', 'Stlačte {k} a pridajte túto stránku do obľúbených.', 'Otvorte ponuku prehliadača a vyberte „Pridať záložku“.'],
+    uk: ['Додати до обраного', 'Натисніть {k}, щоб додати цю сторінку до обраного.', 'Відкрийте меню браузера та виберіть «Додати закладку».'],
+    ru: ['Добавить в избранное', 'Нажмите {k}, чтобы добавить эту страницу в избранное.', 'Откройте меню браузера и выберите «Добавить закладку».'],
+    tr: ['Sık kullanılanlara ekle', 'Bu sayfayı sık kullanılanlara eklemek için {k} tuşlarına basın.', 'Tarayıcı menüsünü açıp “Yer imi ekle” seçeneğini seçin.'],
+    zh: ['添加到收藏夹', '按 {k} 将此页面添加到收藏夹。', '打开浏览器菜单，选择“添加书签”。']
+  };
+  var STAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17.1l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+  function inBrowser() {
+    if (!/^https?:$/.test(location.protocol)) return false;
+    if (/Electron|; wv\)|\bwv\b/i.test(navigator.userAgent) || (window.chrome && window.chrome.webview)) return false;
+    try { if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) return false; } catch (e) { /* ignoruj */ }
+    return true;
+  }
+  var favTip = null;
+  function favText(i) { var c = resolved(); return (FAV[c] || FAV.en)[i]; }
+  function favKeys() {
+    if (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) return null;
+    return /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? '⌘ + D' : 'Ctrl + D';
+  }
+  function favClick() {
+    if (favTip) { favTip.remove(); favTip = null; return; }
+    var k = favKeys(), r = fbtn.getBoundingClientRect();
+    favTip = document.createElement('div'); favTip.id = 'paker-fav-tip'; favTip.setAttribute('data-notr', ''); favTip.setAttribute('role', 'status');
+    favTip.textContent = k ? favText(1).replace('{k}', k) : favText(2);
+    document.body.appendChild(favTip);
+    var w = favTip.offsetWidth; favTip.style.top = (r.bottom + 8) + 'px'; favTip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+    var off = function () { if (favTip) { favTip.remove(); favTip = null; } document.removeEventListener('mousedown', off, true); };
+    setTimeout(off, 5000); document.addEventListener('mousedown', off, true);
+  }
+  var fbtn;
+  function mountFav() {
+    if (fbtn || !inBrowser() || !bar) return;
+    fbtn = document.createElement('button'); fbtn.id = 'paker-fav'; fbtn.type = 'button'; fbtn.setAttribute('data-notr', '');
+    fbtn.innerHTML = STAR; bar.insertBefore(fbtn, bar.firstChild);
+    var upd = function () { fbtn.title = fbtn.ariaLabel = favText(0); };
+    upd(); fbtn.addEventListener('click', favClick);
+    new MutationObserver(upd).observe(root, { attributes: true, attributeFilter: ['lang'] });
+    window.addEventListener('storage', upd);
+    place();
+  }
+
+  /* ───── ustawienia programu (tylko w programach, nie w przeglądarce): koło zębate z motywem i językiem ───── */
+  var SET = {
+    en: ['Settings', 'Program website', 'Close'], pl: ['Ustawienia', 'Strona programu', 'Zamknij'], de: ['Einstellungen', 'Programm-Website', 'Schließen'],
+    fr: ['Paramètres', 'Site du programme', 'Fermer'], es: ['Ajustes', 'Sitio del programa', 'Cerrar'], it: ['Impostazioni', 'Sito del programma', 'Chiudi'],
+    pt: ['Definições', 'Site do programa', 'Fechar'], nl: ['Instellingen', 'Website van het programma', 'Sluiten'], cs: ['Nastavení', 'Web programu', 'Zavřít'],
+    sk: ['Nastavenia', 'Web programu', 'Zavrieť'], uk: ['Налаштування', 'Сайт програми', 'Закрити'], ru: ['Настройки', 'Сайт программы', 'Закрыть'],
+    tr: ['Ayarlar', 'Program web sitesi', 'Kapat'], zh: ['设置', '程序网站', '关闭']
+  };
+  var GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  var sbtn, sdlg;
+  function setText(i) { return (SET[resolved()] || SET.en)[i]; }
+  function closeSettings() { if (sdlg) { sdlg.remove(); sdlg = null; } document.removeEventListener('keydown', setKey, true); }
+  function setKey(e) { if (e.key === 'Escape') closeSettings(); }
+  function openSettings() {
+    if (sdlg) { closeSettings(); return; }
+    var c = resolved(), cur = get();
+    sdlg = document.createElement('div'); sdlg.id = 'paker-set'; sdlg.setAttribute('data-notr', '');
+    var box = document.createElement('div'); box.className = 'ps-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', setText(0));
+    var h = document.createElement('div'); h.className = 'ps-h'; h.innerHTML = '<b>' + setText(0) + '</b>';
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'ps-x'; x.textContent = '×'; x.title = x.ariaLabel = setText(2); x.addEventListener('click', closeSettings); h.appendChild(x); box.appendChild(h);
+    var th = document.createElement('div'); th.className = 'ps-seg';
+    ORDER.forEach(function (m, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = m === cur ? 'on' : '';
+      b.innerHTML = '<span class="ps-i">' + '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' + ICON[m] + '</svg></span><span>' + (L[lang()][i]).replace(/^[^:：]*[:：]\s*/, '') + '</span>';
+      b.addEventListener('click', function () { set(m); closeSettings(); });
+      th.appendChild(b);
+    });
+    box.appendChild(th);
+    var lh = document.createElement('div'); lh.className = 'ps-s'; lh.textContent = LANGLABEL[c]; box.appendChild(lh);
+    var g = document.createElement('div'); g.className = 'ps-grid'; var pc = pref();
+    var A = avail(), items = ((A === CODES || selEl()) ? [['system', SYSNAME[c]]] : []).concat(A.map(function (k) { return [k, NAMES[k]]; }));
+    items.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-notr', '');
+      if (it[0] === pc || (it[0] === 'system' && CODES.indexOf(pc) < 0)) b.className = 'on';
+      b.innerHTML = (it[0] === 'system' ? '<span class="pl-f pl-g">' + globeSvg + '</span>' : '<span class="pl-f">' + flagSvg(it[0], 22) + '</span>') + '<span>' + it[1] + '</span>';
+      b.addEventListener('click', function () { chooseLang(it[0]); closeSettings(); });
+      g.appendChild(b);
+    });
+    box.appendChild(g);
+    var a = document.createElement('a'); a.className = 'ps-a'; a.href = 'https://jkusa87-art.github.io/'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = setText(1); box.appendChild(a);
+    sdlg.appendChild(box); sdlg.addEventListener('mousedown', function (e) { if (e.target === sdlg) closeSettings(); });
+    document.body.appendChild(sdlg); document.addEventListener('keydown', setKey, true);
+  }
+  function mountSettings() {
+    if (sbtn || inBrowser() || !bar) return;
+    sbtn = document.createElement('button'); sbtn.id = 'paker-settings'; sbtn.type = 'button'; sbtn.setAttribute('data-notr', ''); sbtn.innerHTML = GEAR;
+    var upd = function () { sbtn.title = sbtn.ariaLabel = setText(0); };
+    upd(); sbtn.addEventListener('click', openSettings); bar.appendChild(sbtn);
+    new MutationObserver(upd).observe(root, { attributes: true, attributeFilter: ['lang'] });
+    place();
+  }
+  function mountLang() {
+    if (!btn || document.getElementById('paker-lang')) return;
+    lbtn = document.createElement('button'); lbtn.id = 'paker-lang'; lbtn.type = 'button'; lbtn.setAttribute('data-notr', '');
+    bar.insertBefore(lbtn, btn);
+    lbtn.addEventListener('click', openPop);
+    root.classList.add('paker-has-lang');
+    langBtns().forEach(function (x) { if (x.parentNode && !selEl()) x.parentNode.style.display = 'none'; });
+    updLang();
+    new MutationObserver(updLang).observe(root, { attributes: true, attributeFilter: ['lang'] });
+    window.addEventListener('storage', updLang);
+  }
+
+  /* Gdy strona ma CSP bez 'unsafe-inline', dołącz paker-theme.css; inaczej style wstrzykujemy sami. */
+  var css = '#paker-settings{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;margin:0;flex:none;box-sizing:border-box;border:2px solid rgba(127,127,127,.45);border-radius:50%;background:transparent;color:inherit;opacity:.85;cursor:pointer}#paker-settings:hover{opacity:1;border-color:#3b9eff}#paker-settings:focus-visible{outline:2px solid #3b9eff;outline-offset:1px}#paker-set{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);font:14px/1.3 system-ui,sans-serif}#paker-set .ps-box{width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:16px;border-radius:14px;border:1px solid rgba(127,127,127,.4);background:Canvas;color:CanvasText;box-shadow:0 12px 40px rgba(0,0,0,.45)}#paker-set .ps-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:17px}#paker-set .ps-x{border:0;background:transparent;color:inherit;font-size:24px;line-height:1;width:32px;height:32px;border-radius:8px;cursor:pointer}#paker-set .ps-x:hover{background:rgba(127,127,127,.2)}#paker-set .ps-seg{display:flex;gap:6px}#paker-set .ps-seg button,#paker-set .ps-grid button{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(127,127,127,.4);border-radius:9px;background:transparent;color:inherit;font:inherit;cursor:pointer;text-align:left}#paker-set .ps-seg button{flex:1;justify-content:center}#paker-set button.on{border-color:#3b9eff;background:rgba(59,158,255,.18);font-weight:600}#paker-set .ps-seg button:hover,#paker-set .ps-grid button:hover{background:rgba(127,127,127,.18)}#paker-set .ps-s{margin:16px 0 8px;font-weight:600;opacity:.8}#paker-set .ps-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}#paker-set .pl-f{display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;border:1px solid rgba(127,127,127,.4)}#paker-set .pl-f svg{display:block;width:100%;height:100%}#paker-set .pl-g{align-items:center;justify-content:center;border-color:transparent}#paker-set .ps-a{display:inline-block;margin-top:16px;color:#3b9eff}@media print{#paker-settings,#paker-set{display:none}}' + '#paker-fav{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;margin:0;flex:none;box-sizing:border-box;border:2px solid rgba(127,127,127,.45);border-radius:50%;background:transparent;color:inherit;opacity:.85;cursor:pointer}#paker-fav:hover{opacity:1;border-color:#3b9eff}#paker-fav:focus-visible{outline:2px solid #3b9eff;outline-offset:1px}#paker-fav-tip{position:fixed;z-index:2147483000;max-width:min(300px,calc(100vw - 16px));padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:Canvas;color:CanvasText;box-shadow:0 8px 28px rgba(0,0,0,.35);font:14px/1.35 system-ui,sans-serif}@media print{#paker-fav,#paker-fav-tip{display:none}}' + '#paker-theme{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;margin:0;flex:none;box-sizing:border-box;border:2px solid rgba(127,127,127,.45);border-radius:50%;background:transparent;color:inherit;opacity:.85;cursor:pointer}' +
+    '#paker-theme:hover{opacity:1;border-color:#3b9eff}#paker-theme:focus-visible{outline:2px solid #3b9eff;outline-offset:1px}' +
+    '#paker-bar{position:fixed;top:8px;right:12px;z-index:2000;display:flex;align-items:center;gap:8px;margin:0}html.paker-bar body>header,html.paker-bar body>div>header,html.paker-bar #app>header,html.paker-bar main>header{padding-right:calc(var(--paker-bar-w,88px) + 20px)!important;box-sizing:border-box}@media (max-width:560px){html.paker-bar body{padding-top:52px!important;box-sizing:border-box}}@media print{#paker-bar{display:none}}@media print{#paker-theme{display:none}}' +
+    '#paker-lang{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;margin:0;flex:none;border:2px solid rgba(127,127,127,.45);border-radius:50%;overflow:hidden;background:transparent;color:inherit;cursor:pointer;box-sizing:border-box}#paker-lang svg{display:block;width:100%;height:100%}#paker-lang:hover{border-color:#3b9eff}#paker-lang:focus-visible{outline:2px solid #3b9eff;outline-offset:1px}.paker-has-lang select#lang,.paker-has-lang select#langSel,.paker-has-lang select#langBtn{display:none!important}#paker-lang-pop{position:fixed;z-index:2147483000;max-height:min(90vh,580px);overflow:auto;min-width:190px;padding:4px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:Canvas;color:CanvasText;box-shadow:0 8px 28px rgba(0,0,0,.35);font:14px/1.2 system-ui,sans-serif}#paker-lang-pop button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}#paker-lang-pop button:hover{background:rgba(127,127,127,.2)}#paker-lang-pop button.on{background:rgba(59,158,255,.22);font-weight:600}#paker-lang-pop .pl-f{display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;border:1px solid rgba(127,127,127,.4)}#paker-lang-pop .pl-f svg{display:block;width:100%;height:100%}#paker-lang-pop .pl-g{align-items:center;justify-content:center;border-color:transparent}@media print{#paker-lang,#paker-lang-pop{display:none}}';
+  if (!document.querySelector('link[href$="paker-theme.css"]')) { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+  apply(get()); /* od razu, żeby nie mignęło złym motywem */
+  if (mq) (mq.addEventListener ? mq.addEventListener('change', function () { if (get() === 'system') apply('system'); }) : mq.addListener(function () { if (get() === 'system') apply('system'); }));
+  new MutationObserver(function () { apply(get()); }).observe(root, { attributes: true, attributeFilter: ['lang'] });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+  window.PakerTheme = { get: get, set: set };
+})();
