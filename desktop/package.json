@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "description": "Downloads by Paker — downloads everything, fast",
   "main": "main.js",
-  "author": "jkusa87-art",
+  "author": "PakerSoft (https://pakersoft.com)",
   "license": "GPL-3.0",
   "scripts": {
     "start": "electron .",
