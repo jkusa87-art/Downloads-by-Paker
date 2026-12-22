@@ -7,7 +7,7 @@ android {
         minSdk 24
         targetSdk 34
         // wersja z tagu wydania (np. v1.0.1 -> 1.0.1 / 10001)
-        def vn = (project.findProperty('verName') ?: '0.1.3') as String
+        def vn = (project.findProperty('verName') ?: '0.1.4') as String
         def vp = vn.tokenize('.').collect { it as Integer }
         versionName(vn)
         versionCode((project.findProperty('verCode') ?: (vp[0] * 10000 + vp[1] * 100 + vp[2])) as Integer)
