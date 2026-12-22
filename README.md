@@ -1,5 +1,7 @@
 # Pobieranie by Paker / Downloads by Paker — pobierze wszystko, szybko
 
+[English](README.en.md)
+
 Menedżer pobierania z rodziny Paker.
 
 | Funkcja | Windows / Linux | Android |
@@ -22,7 +24,7 @@ Menedżer pobierania z rodziny Paker.
 Nie pobieramy z serwisów wideo ani przez torrenty. Pamiętaj o prawach autorskich pobieranych treści.
 
 ## Prywatność
-Program łączy się wyłącznie z adresami, które dodasz. Nie wysyła niczego do autora.
+Program łączy się z adresami, które dodasz, oraz z pakersoft.com po listę innych programów Paker na dolny pasek. Nie wysyła niczego do autora.
 
 ## Uruchomienie
 - Komputer: `cd desktop && npm install && npm run sync && npm start`
