@@ -1,0 +1,1 @@
+{ "name": "bez-natywnych", "version": "1.0.0", "main": "index.js", "license": "GPL-3.0", "description": "Pusta podstawka za natywne biblioteki (uTP, blokady plików), które wywracają Electrona. Program używa TCP i zwykłego zapisu plików." }

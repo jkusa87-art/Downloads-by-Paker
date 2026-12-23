@@ -1,6 +1,6 @@
 {
   "name": "downloads-by-paker",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "Downloads by Paker — downloads everything, fast",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",
@@ -24,7 +24,9 @@
       "app/**/*",
       "build/icon.png",
       "icon.png",
-      "engine.js"
+      "engine.js",
+      "torrent.js",
+      "serwisy.js"
     ],
     "win": {
       "target": "dir",
@@ -37,6 +39,18 @@
       "icon": "icon.png",
       "category": "Network",
       "artifactName": "Downloads-Linux.${ext}"
-    }
+    },
+    "npmRebuild": false
+  },
+  "dependencies": {
+    "webtorrent": "3.0.21",
+    "webrtc-polyfill": "file:bez-webrtc",
+    "utp-native": "file:bez-natywnych",
+    "fs-native-extensions": "file:bez-natywnych"
+  },
+  "overrides": {
+    "webrtc-polyfill": "$webrtc-polyfill",
+    "utp-native": "$utp-native",
+    "fs-native-extensions": "$fs-native-extensions"
   }
 }

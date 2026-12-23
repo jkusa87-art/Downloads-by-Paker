@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Downloads by Paker"
 !define EXE "Downloads by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.1.6"
+  !define VERSION "0.2.0"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
@@ -337,6 +337,11 @@ Section "Uninstall"
   Sleep 300
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}"
   DeleteRegKey HKLM "Software\Paker\Downloads"
+  ; linki magnet: usuwamy tylko wtedy, gdy wskazują na ten program
+  ReadRegStr $0 HKCU "Software\Classes\magnet\shell\open\command" ""
+  ${If} $0 == '"$INSTDIR\${EXE}" "%1"'
+    DeleteRegKey HKCU "Software\Classes\magnet"
+  ${EndIf}
   !insertmacro PakerUsunSkroty "$INSTDIR\${EXE}" all
   Delete "$SMPROGRAMS\Descargas by Paker.lnk"
   Delete "$SMPROGRAMS\Download by Paker.lnk"

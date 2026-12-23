@@ -9,4 +9,13 @@ contextBridge.exposeInMainWorld('paker', {
   dlOpts: (o) => ipcRenderer.invoke('dlOpts', o),
   dlPickDir: () => ipcRenderer.invoke('dlPickDir'),
   dlClear: () => ipcRenderer.invoke('dlClear'),
+  dlTorrents: () => ipcRenderer.invoke('dlTorrents'),
+  dlTorrentData: (d) => ipcRenderer.invoke('dlTorrentData', d),
+  dlChoose: (id, pick) => ipcRenderer.invoke('dlChoose', id, pick),
+  dlMagnet: (on) => ipcRenderer.invoke('dlMagnet', !!on),
+  svcOpen: (u) => ipcRenderer.invoke('svcOpen', u),
+  svcPlace: (b) => ipcRenderer.send('svcPlace', b),
+  svcNav: (a) => ipcRenderer.invoke('svcNav', a),
+  svcLogout: () => ipcRenderer.invoke('svcLogout'),
+  onSvc: (cb) => { ipcRenderer.on('svcState', (e, s) => cb(s)); },
 });

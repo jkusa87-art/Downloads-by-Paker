@@ -48,6 +48,8 @@ jobs:
         run: |
           npm install
           npm run dist -- --publish never
+          node ../tests/torrent.cjs
+          xvfb-run -a ./dist/linux-unpacked/downloads-by-paker --no-sandbox --proba-torrentow
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: desktop/dist/Downloads-Linux.AppImage, if-no-files-found: error }
   desktop-windows:
@@ -62,6 +64,12 @@ jobs:
         run: |
           npm install
           npm run dist:win -- --publish never
+      - name: Torrenty w gotowym programie
+        shell: pwsh
+        run: |
+          $p = Start-Process 'desktop\dist\win-unpacked\Downloads by Paker.exe' -ArgumentList '--proba-torrentow' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'program nie odpowiada' }
+          if ($p.ExitCode -ne 0) { throw "torrenty: kod $($p.ExitCode)" }
       - name: Build installer (NSIS)
         shell: pwsh
         env:

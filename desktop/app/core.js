@@ -20,12 +20,18 @@
     const out = [], bad = [], seen = new Set();
     for (const line of String(text || '').split(/\r?\n/)) {
       const t = line.trim(); if (!t) continue;
+      if (isMagnet(t)) { if (!seen.has(t)) { seen.add(t); out.push(t); } continue; }
       const u = parseUrl(t);
       if (!u) { bad.push(t.slice(0, 200)); continue; }
       if (seen.has(u.href)) continue; seen.add(u.href); out.push(u.href);
     }
     return { urls: out, bad };
   }
+
+  /* linki magnet: xt=urn:btih:<40 znaków hex albo 32 znaki base32> */
+  function magnetHash(s) { const m = /[?&]xt=urn:btih:([0-9a-f]{40}|[a-z2-7]{32})(?=&|$)/i.exec(String(s || '')); return m ? m[1].toLowerCase() : ''; }
+  const isMagnet = (s) => typeof s === 'string' && s.length <= 16384 && /^magnet:\?/i.test(s) && !/[\u0000-\u001f\u007f\s]/.test(s) && !!magnetHash(s);
+  function magnetName(s) { const m = /[?&]dn=([^&]+)/i.exec(String(s || '')); return m ? safeName(decodeSafe(m[1].replace(/\+/g, ' ')), 'magnet') : 'magnet'; }
 
   /* bezpieczna nazwa pliku (bez ścieżek, znaków zakazanych i zarezerwowanych nazw Windows) */
   const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
@@ -100,5 +106,5 @@
     return m ? { s: +m[1], e: +m[2], total: m[3] === '*' ? 0 : +m[3] } : null;
   }
 
-  return { parseUrl, parseList, safeName, fileNameFrom, uniqueName, fmtBytes, fmtSpeed, fmtEta, percent, planSegments, segDone, segGot, parseSha256, parseContentRange };
+  return { parseUrl, parseList, isMagnet, magnetHash, magnetName, safeName, fileNameFrom, uniqueName, fmtBytes, fmtSpeed, fmtEta, percent, planSegments, segDone, segGot, parseSha256, parseContentRange };
 });

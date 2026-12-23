@@ -1,0 +1,1 @@
+{ "name": "webrtc-polyfill", "version": "1.2.2", "type": "module", "main": "index.js", "license": "GPL-3.0", "description": "Pusta podstawka: program korzysta ze zwykłych połączeń TCP, bez WebRTC i bez jego natywnych bibliotek." }

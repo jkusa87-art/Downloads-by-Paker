@@ -1,5 +1,7 @@
-## Downloads by Paker 0.1.6
+## Downloads by Paker 0.2.0
 
-Okno ustawień wygląda tak samo we wszystkich programach Paker: „System”, „Jasny”, „Ciemny”, a pod nimi „Język systemu” (domyślnie) i 14 języków z flagami. Napisy nie są ucinane.
+- Torrenty (Windows i Linux): linki magnet i pliki .torrent, wybór plików z paczki, limit wysyłania. Po pobraniu udostępnianie samo się kończy, chyba że włączysz je w ustawieniach.
+- Zakładka „Serwisy”: zaloguj się na stronie MEGA, Chomikuj, Dropbox, OneDrive i innych w oknie programu. Pobierane pliki trafiają na wspólną listę.
+- Nowy układ: jedno pole na adres, lista na całe okno, ustawienia pod zębatką.
 
-The settings window now looks the same in all Paker programs: “System”, “Light”, “Dark”, then “System language” (default) and 14 languages with flags. Labels are no longer cut off.
+Torrents (Windows and Linux): magnet links and .torrent files, choosing files from a package, upload limit. Sharing stops after the download unless you turn it on in settings. New “Services” tab: sign in to MEGA, Dropbox, OneDrive and others inside the program; downloaded files go to the same list. New layout: one address field, a full-window list, settings under the gear icon.

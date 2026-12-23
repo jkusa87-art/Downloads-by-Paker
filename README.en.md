@@ -66,4 +66,5 @@ Something not working or missing? **[Write or record a voice message](https://pa
 - Up to 8 connections per file, pause and resume, also after a restart (Windows and Linux).
 - Queue, speed limit and SHA-256 check.
 - Android uses the system download manager.
-- No video sites and no torrents.
+- Torrents (magnet links and .torrent files) and a Services tab for signing in to file hosts, on Windows and Linux.
+- No video sites, no torrent search, and the limits of file hosts are not bypassed.

@@ -1,7 +1,7 @@
 'use strict';
 /* Silnik pobierania (komputer): wiele połączeń na plik, wznawianie (Range), kolejka, limit prędkości, SHA-256.
    Zależności są wstrzykiwane, żeby dało się go testować bez Electrona. */
-const UA = 'PakerDownloads/0.1 (+https://jkusa87-art.github.io/)';
+const UA = 'PakerDownloads/0.2 (+https://pakersoft.com/)';
 const KNOWN = new Set(['badurl', 'redirect', 'downgrade', 'timeout', 'disk', 'short', 'badresp', 'sha', 'toolarge']);
 
 module.exports = function createEngine(deps) {
@@ -241,5 +241,7 @@ module.exports = function createEngine(deps) {
   if (tick.unref) tick.unref();
 
   load();
-  return { add, act, list, clearDone, setOpts, setDir, target, stopAll, load, _items: items, _runs: runs };
+  /* plik pobrany przez okno serwisu: gotowy wpis na liście */
+  function addDone(d) { const id = 'd' + (seq++); items.set(id, { id, url: d.url, name: d.name, dir: path.dirname(d.path), path: d.path, size: d.size, got: d.size, status: 'done', error: '', segs: [], ranges: false, sha: '', added: d.added, finished: Date.now(), etag: '', speed: 0 }); emit(); return id; }
+  return { addDone, add, act, list, clearDone, setOpts, setDir, target, stopAll, load, _items: items, _runs: runs };
 };

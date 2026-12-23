@@ -69,6 +69,8 @@ Menedżer pobierania z rodziny Paker.
 | Wstrzymywanie i wznawianie, także po restarcie | ✔ | — |
 | Kolejka i limit jednoczesnych pobierań | ✔ | ✔ (system) |
 | Limit prędkości | ✔ | — |
+| Torrenty: linki magnet i pliki .torrent | ✔ | — |
+| Serwisy z logowaniem w oknie programu | ✔ | — |
 | Weryfikacja SHA-256 | ✔ | — |
 | Wiele adresów naraz | ✔ | ✔ |
 
@@ -80,7 +82,7 @@ Menedżer pobierania z rodziny Paker.
 - Folder docelowy wybierasz w oknie systemowym; program nie przyjmuje ścieżek z interfejsu.
 
 ## Czego tu nie ma
-Nie pobieramy z serwisów wideo ani przez torrenty. Pamiętaj o prawach autorskich pobieranych treści.
+Nie pobieramy z serwisów wideo, nie ma wyszukiwarki torrentów, a limity i captchy serwisów nie są omijane. Pamiętaj o prawach autorskich pobieranych treści.
 
 ## Prywatność
 Program łączy się z adresami, które dodasz, oraz z pakersoft.com po listę innych programów Paker na dolny pasek. Nie wysyła niczego do autora.
