@@ -1,5 +1,5 @@
 <!-- PAKER:START -->
-<p align="center"><a href="https://pakersoft.com/?app=downloads"><img src=".github/readme/baner-en.png" width="100%" alt="Downloads by Paker – downloads everything, fast"></a></p>
+<p align="center"><a href="https://pakersoft.com/?app=downloads"><img src=".github/readme/baner-en.png" width="100%" alt="Downloader and Torrent by Paker – downloads everything, fast"></a></p>
 
 <p align="center"><a href="README.md">🇵🇱 Polski</a> &nbsp;|&nbsp; <b>🇬🇧 English</b></p>
 
@@ -11,7 +11,7 @@
   <a href="https://pakersoft.com/?app=downloads"><img src="https://img.shields.io/badge/website-pakersoft.com-c2410c?style=for-the-badge" alt="pakersoft.com"></a>
 </p>
 
-# Downloads by Paker
+# Downloader and Torrent by Paker
 
 **Downloads everything, fast.**
 
