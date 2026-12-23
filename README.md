@@ -74,6 +74,9 @@ Menedżer pobierania z rodziny Paker.
 | Serwisy z logowaniem w oknie programu | ✔ | — |
 | Oglądanie i słuchanie torrentów w trakcie pobierania | ✔ | — |
 | Kanały RSS z automatycznym pobieraniem | ✔ | — |
+| Sterowanie listą z telefonu w domowym Wi‑Fi | ✔ | — |
+| Tworzenie torrentów | ✔ | — |
+| Torrenty tylko przez wybrane połączenie (VPN) | ✔ | — |
 | Układanie w folderach: Filmy, Muzyka, Programy… | ✔ | — |
 | Folder obserwowany na pliki .torrent | ✔ | — |
 | Sprawdzanie programów w Microsoft Defender | ✔ (Windows) | — |

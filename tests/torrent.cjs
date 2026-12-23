@@ -6,6 +6,7 @@ const { pathToFileURL } = require('url');
 const loadLib = async () => (await import(pathToFileURL(path.join(__dirname, '../desktop/node_modules/webtorrent/index.js')).href)).default;
 const waitFor = async (fn, ms, what) => { const t = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + what); await new Promise((r) => setTimeout(r, 50)); } };
 let nets = ['eth0'];
+const netAddr = (n) => (nets.includes(n) ? '127.0.0.1' : '');
 const OFF = { dht: false, tracker: false, lsd: false, natUpnp: false, natPmp: false, utPex: false };
 (async () => {
   const H = 'c12fe1c06bba254a9dc9f519b335aa7c1367a88a';
@@ -19,7 +20,7 @@ const OFF = { dht: false, tracker: false, lsd: false, natUpnp: false, natPmp: fa
   fs.writeFileSync(path.join(src, 'a.bin'), a); fs.writeFileSync(path.join(src, 'b', 'b.bin'), b); fs.writeFileSync(path.join(src, 'z.bin'), c);
   const WT = await loadLib(), seeder = new WT(Object.assign({ utp: false }, OFF));
   const t = await new Promise((res) => seeder.seed(src, { announceList: [] }, res)), port = seeder.address().port;
-  const make = () => createTorrents({ core, fs, path, stateDir: path.join(root, 'stan'), getDir: () => out, loadLib, netNames: () => nets, clientOpts: OFF, testPeers: ['127.0.0.1:' + port] });
+  const make = () => createTorrents({ core, fs, path, stateDir: path.join(root, 'stan'), getDir: () => out, loadLib, netAddr, clientOpts: OFF, testPeers: ['127.0.0.1:' + port] });
 
   /* magnet → lista plików → wybór jednego → tylko on zostaje na dysku */
   const E = make(); const m = 'magnet:?xt=urn:btih:' + t.infoHash;

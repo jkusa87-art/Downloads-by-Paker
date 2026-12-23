@@ -1,0 +1,8 @@
+.wrap{max-width:720px;margin:0 auto;padding:12px}
+.addbar{display:grid;grid-template-columns:1fr auto;gap:8px}
+.addbar textarea{grid-column:1/-1;min-height:46px;font-size:16px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.tools .note{margin-left:auto}
+.btn{min-height:42px}.dl .btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
+.off{padding:40px 16px;text-align:center}.off img{width:84px;height:84px}.off b{display:block;margin:12px 0 6px;font-size:17px}
+#dlg .box{max-height:86vh;overflow:auto}

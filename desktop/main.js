@@ -13,8 +13,12 @@ const { Icons } = require('./icons.js');
 const createPreview = require('./podglad.js');
 const { createFeeds } = require('./kanaly.js');
 const X = require('./dodatki.js');
+const createBinding = require('./wiazanie.js');
+const createPhone = require('./pilot.js');
+const os = require('os');
 const http = require('http');
 const https = require('https');
+const bind = createBinding({ net: require('net'), dgram: require('dgram'), http, https });
 const APP_URL = pathToFileURL(path.join(__dirname, 'app', 'index.html')).href;
 let win = null;
 const trusted = e => win && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === APP_URL;
@@ -112,7 +116,7 @@ else {
   function placeFor(dir, kind) { if (!prog.sort) return dir; const I = require(path.join(__dirname, 'app', 'i18n.js')); return path.join(dir, B.safeName(I.translator(I.pick(prog.lang, [app.getLocale()]))(DIRS[kind] || DIRS.other))); }
   const SITES = { mega: 'https://mega.io/', chomikuj: 'https://chomikuj.pl/', dropbox: 'https://www.dropbox.com/', onedrive: 'https://onedrive.live.com/', mediafire: 'https://www.mediafire.com/', pcloud: 'https://www.pcloud.com/', wetransfer: 'https://wetransfer.com/', archive: 'https://archive.org/' };
   const getIcons = () => { if (!icons) { const ses = session.fromPartition('ikony'); ses.setUserAgent(ses.getUserAgent().replace(/ (Electron|downloads-by-paker|Downloads by Paker)\/[\d.]+/gi, '')); icons = new Icons(path.join(app.getPath('userData'), 'ikony'), (u, o) => ses.fetch(u, o), () => { if (win && !win.isDestroyed()) win.webContents.send('svcState', { icons: true }); }, SITES); } return icons; };
-  const getTorrents = () => torrents || (torrents = createTorrents({ core: B, fs, path, stateDir: path.join(app.getPath('userData'), 'torrenty'), getDir: () => getEngine().list().dir, place: placeFor, loadLib: async () => (await import('webtorrent')).default }));
+  const getTorrents = () => torrents || (torrents = createTorrents({ core: B, fs, path, stateDir: path.join(app.getPath('userData'), 'torrenty'), getDir: () => getEngine().list().dir, place: placeFor, bind, netAddr: (n) => createBinding.address(os.networkInterfaces(), n), loadLib: async () => (await import('webtorrent')).default, loadMaker: async () => ({ create: (await import('create-torrent')).default, parse: (await import('parse-torrent')).default }) }));
   engineDir = { get: () => getEngine().list().dir, set: (d) => getEngine().setDir(d || saveDir.standard()) };
   const getServices = () => services || (services = createServices({ win, WebContentsView, session, shell, core: B, fs, path, getDir: (name) => placeFor(getEngine().list().dir, B.kindOf(name)), onDone: (d) => getEngine().addDone(d), onState: (st) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', st); } }));
   const engineOf = (id) => (id[0] === 't' ? getTorrents() : id[0] === 'w' ? getServices() : getEngine());
@@ -183,7 +187,7 @@ else {
   ipcMain.handle('dlList', (e) => {
     if (!trusted(e)) return null;
     const l = getEngine().list(); l.items = l.items.concat(getTorrents().list(), services ? services.list() : []); for (const i of l.items) if (i.status === 'done') i.scan = prog.scans[i.id + ':' + i.finished];
-    Object.assign(l.opts, getTorrents().opts, { conns: l.opts.conns, torConns: getTorrents().opts.conns, slow: getTorrents().speedNow().slow, nets: Object.keys(require('os').networkInterfaces()), magnet: app.isDefaultProtocolClient('magnet'), sort: prog.sort, watch: prog.watch, scan: prog.scan, canScan: process.platform === 'win32', canPower: ['win32', 'linux'].includes(process.platform), after: after.get() }); return l;
+    Object.assign(l.opts, getTorrents().opts, { conns: l.opts.conns, torConns: getTorrents().opts.conns, slow: getTorrents().speedNow().slow, nets: Object.entries(os.networkInterfaces()).filter(([n, l]) => l.some((a) => !a.internal)).map(([n]) => n), magnet: app.isDefaultProtocolClient('magnet'), sort: prog.sort, watch: prog.watch, scan: prog.scan, canScan: process.platform === 'win32', canPower: ['win32', 'linux'].includes(process.platform), after: after.get() }); return l;
   });
   ipcMain.handle('dlTorrents', async (e) => {
     if (!trusted(e)) return [];
@@ -191,24 +195,50 @@ else {
     return r.canceled ? [] : r.filePaths.slice(0, 20).map(addTorrentFile);
   });
   ipcMain.handle('dlTorrentData', (e, data) => (trusted(e) && data instanceof Uint8Array && data.length <= 32 * 1024 * 1024 ? getTorrents().add(Buffer.from(data)) : null));
+  /* ---------- tworzenie torrenta: ścieżkę źródła wskazuje tylko okno systemowe albo upuszczenie pliku ---------- */
+  let source = '';
+  const src = (p) => { source = p; try { return { name: path.basename(p), dir: fs.statSync(p).isDirectory() }; } catch (err) { source = ''; return null; } };
+  ipcMain.handle('makePick', async (e, dir) => { if (!trusted(e)) return null; const r = await dialog.showOpenDialog(win, { properties: [dir ? 'openDirectory' : 'openFile'], defaultPath: source ? path.dirname(source) : getEngine().list().dir }); return r.canceled || !r.filePaths[0] ? null : src(r.filePaths[0]); });
+  ipcMain.handle('makeGo', async (e, o) => { if (!trusted(e) || !source || !o || typeof o !== 'object') return null; const r = await getTorrents().create(source, { trackers: o.trackers, priv: o.priv === true, comment: typeof o.comment === 'string' ? o.comment : '', seed: o.seed === true }); if (r.ok) made = r.file; return r; });
+  ipcMain.handle('makeState', (e) => (trusted(e) ? getTorrents().making() : null));
+  let made = ''; ipcMain.handle('makeShow', (e) => { if (trusted(e) && made) shell.showItemInFolder(made); return true; });
+  /* ---------- sterowanie z telefonu ---------- */
+  const PAGES = { '/': ['telefon/index.html', 'text/html; charset=utf-8'], '/telefon.js': ['telefon/telefon.js', 'text/javascript; charset=utf-8'], '/telefon.css': ['telefon/telefon.css', 'text/css; charset=utf-8'], '/style.css': ['app/style.css', 'text/css; charset=utf-8'], '/core.js': ['app/core.js', 'text/javascript; charset=utf-8'], '/i18n.js': ['app/i18n.js', 'text/javascript; charset=utf-8'], '/paker-theme.js': ['app/paker-theme.js', 'text/javascript; charset=utf-8'], '/icon.png': ['app/icon.png', 'image/png'] };
+  const allItems = () => everything().map((i) => ({ id: i.id, kind: i.kind, name: i.name, size: i.size, got: i.got, status: i.status, speed: i.speed, wait: i.wait, seeding: i.seeding, added: i.added }));
+  const setAll = (o) => { const { limit, ...web } = o; getEngine().setOpts(web); const { conns, torConns, ...tor } = o; getTorrents().setOpts(torConns == null ? tor : { ...tor, conns: torConns }); speed(true); };
+  const fromPhone = (q) => {
+    const id = typeof q.id === 'string' && /^[a-z]?\d+$/.test(q.id) ? q.id : '';
+    if (q.do === 'list') return { items: allItems(), slow: getTorrents().speedNow().slow };
+    if (q.do === 'add') return addUrls(q.urls, '');
+    if (q.do === 'torrent') return typeof q.data === 'string' ? [getTorrents().add(Buffer.from(q.data, 'base64'))] : [];
+    if (q.do === 'act') return id && ['pause', 'resume', 'cancel', 'remove', 'unseed'].includes(q.a) ? engineOf(id).act(id, q.a) : false;
+    if (q.do === 'files') { const i = getTorrents().list().find((x) => x.id === id); return (i && i.files) || []; }
+    if (q.do === 'choose') return id ? getTorrents().choose(id, q.pick, '') : false;
+    if (q.do === 'slow') { setAll({ altOn: q.on === true }); return true; }
+    return null;
+  };
+  const phone = createPhone({ http, crypto, fs, os, file: path.join(app.getPath('userData'), 'telefon.json'), run: fromPhone, onChange: () => tell({ phone: true }), assets: (p) => { const a = Object.prototype.hasOwnProperty.call(PAGES, p) && PAGES[p]; return a ? { data: fs.readFileSync(path.join(__dirname, a[0])), type: a[1] } : null; } });
+  app.whenReady().then(() => phone.start());
+  ipcMain.handle('phone', (e, a, x) => { if (!trusted(e)) return null; if (a === 'set') return phone.set(x === true); if (a === 'pair') return phone.pair(String(x || '')); if (a === 'cancel') { phone.cancel(); return true; } if (a === 'remove') return phone.remove(String(x)); return phone.state(); });
   ipcMain.handle('dlChoose', (e, id, pick, dir) => (trusted(e) && typeof id === 'string' ? getTorrents().choose(id, pick, picked.has(dir) ? dir : '') : false));
   ipcMain.handle('dlMagnet', (e, on) => { if (!trusted(e)) return false; return on ? app.setAsDefaultProtocolClient('magnet') : app.removeAsDefaultProtocolClient('magnet'); });
   ipcMain.handle('svcOpen', (e, url) => (trusted(e) && typeof url === 'string' ? getServices().open(url) : false));
   ipcMain.on('svcPlace', (e, b) => { if (trusted(e) && services) services.place(b); });
   ipcMain.handle('svcNav', (e, a) => (trusted(e) && services ? services.nav(a) : false));
   ipcMain.handle('svcLogout', (e) => (trusted(e) ? getServices().logout() : false));
-  ipcMain.handle('dlAdd', (e, urls, sha) => {
-    if (!trusted(e) || !Array.isArray(urls) || urls.length > 200 || urls.some((u) => typeof u !== 'string' || u.length > 16384)) return [];
+  function addUrls(urls, sha) {
+    if (!Array.isArray(urls) || urls.length > 200 || urls.some((u) => typeof u !== 'string' || u.length > 16384)) return [];
     const web = urls.filter((u) => !B.isMagnet(u));
     return urls.filter((u) => B.isMagnet(u)).map((u) => getTorrents().add(u)).concat(web.length ? getEngine().add(web, typeof sha === 'string' ? sha.slice(0, 200) : '') : []);
-  });
+  }
+  ipcMain.handle('dlAdd', (e, urls, sha) => (trusted(e) ? addUrls(urls, sha) : []));
   ipcMain.handle('dlAct', (e, id, a) => {
     if (!trusted(e) || typeof id !== 'string' || typeof a !== 'string') return false;
     if (id === 'dir' && a === 'show') { shell.openPath(getEngine().list().dir).catch(() => {}); return true; }
     if (a === 'show') { const x = engineOf(id), t = x.target ? x.target(id) : null; if (!t) return false; if (t.file) shell.showItemInFolder(t.file); else shell.openPath(t.dir).catch(() => {}); return true; }
     return engineOf(id).act(id, a);
   });
-  ipcMain.handle('dlOpts', (e, o) => { if (!trusted(e)) return false; if (!o || typeof o !== 'object') return false; const { limit, ...web } = o; getEngine().setOpts(web); const { conns, torConns, ...tor } = o; getTorrents().setOpts(torConns == null ? tor : { ...tor, conns: torConns }); speed(true); return true; });
+  ipcMain.handle('dlOpts', (e, o) => { if (!trusted(e)) return false; if (!o || typeof o !== 'object') return false; setAll(o); return true; });
   ipcMain.handle('svcIcons', (e) => { if (!trusted(e)) return {}; getIcons().refresh(); return getIcons().list(); });
   ipcMain.handle('dlClear', (e) => { if (!trusted(e)) return false; getEngine().clearDone(); getTorrents().clearDone(); return true; });
   ipcMain.handle('dlPickDir', async (e) => {
@@ -217,7 +247,7 @@ else {
     if (r.canceled || !r.filePaths[0]) return false;
     return getEngine().setDir(r.filePaths[0]);
   });
-  app.on('before-quit', () => { try { if (preview) preview.stop(); if (services) services.stopAll(); if (torrents) torrents.stopAll(); if (dlEngine) dlEngine.stopAll(); } catch (x) { /* zamykanie */ } });
+  app.on('before-quit', () => { try { phone.stop(); if (preview) preview.stop(); if (services) services.stopAll(); if (torrents) torrents.stopAll(); if (dlEngine) dlEngine.stopAll(); } catch (x) { /* zamykanie */ } });
 
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => { cb(false) });

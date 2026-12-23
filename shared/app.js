@@ -42,13 +42,14 @@
     <div class="sp"></div>
     <select id="lang" style="width:auto" aria-label="${T('Język')}">${Object.keys(I.NAMES).map((c) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${I.NAMES[c]}</option>`).join('')}</select>
   </header>
-  ${desktop ? `<nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="list">${T('Pobieranie')}</button><button class="mtab" role="tab" data-tab="svc">${T('Serwisy')}</button><button class="mtab" role="tab" data-tab="rss">${T('Kanały RSS')}</button></nav>` : ''}
+  ${desktop ? `<nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="list">${T('Pobieranie')}</button><button class="mtab" role="tab" data-tab="svc">${T('Serwisy')}</button><button class="mtab" role="tab" data-tab="rss">${T('Kanały RSS')}</button><button class="mtab" role="tab" data-tab="tel">${T('Telefon')}</button></nav>` : ''}
   <div class="wrap" id="pgList">
     ${supported ? '' : `<div class="note warnbox">${T('Pobieranie jest dostępne w programie na komputer i na Androidzie – przeglądarka nie pozwala zapisywać plików z dowolnych adresów.')}</div>`}
     <div class="addbar"${supported ? '' : ' hidden'}>
       <textarea id="uUrls" rows="1" spellcheck="false" autocomplete="off" aria-label="${T('Adresy (jeden w wierszu)')}" placeholder="${torrents ? T('Wklej adres pliku albo link magnet') : T('Wklej adresy http lub https…')}"></textarea>
       <button class="btn pri" id="bAdd">${T('Pobierz')}</button><button class="btn" id="bPaste">${T('Wklej ze schowka')}</button>
       ${torrents ? `<button class="btn" id="bTor">${T('Otwórz plik .torrent')}</button>` : ''}
+      ${desktop ? `<button class="btn" id="bMake">${T('Utwórz torrent')}</button>` : ''}
     </div>
     ${desktop ? `<details class="more"><summary>${T('Suma SHA-256 (opcjonalnie, dla jednego pliku)')}</summary><input type="text" id="uSha" spellcheck="false" autocomplete="off" aria-label="SHA-256"></details>` : ''}
     <div class="lhead"${supported ? '' : ' hidden'}>
@@ -69,7 +70,14 @@
   ${desktop ? `<div class="wrap" id="pgRss" hidden>
     <p class="lead">${T('Dodaj adres kanału RSS albo podcastu. Nowości zobaczysz na liście, a program może pobierać je sam.')}</p>
     <form class="addbar" id="rssForm"><input type="text" id="rssUrl" spellcheck="false" autocomplete="off" placeholder="${T('Adres kanału RSS')}" aria-label="${T('Adres kanału RSS')}"><button class="btn pri">${T('Dodaj kanał')}</button><button type="button" class="btn" id="rssNow">${T('Sprawdź teraz')}</button></form>
-    <div class="lbox" id="rssList"></div></div>` : ''}
+    <div class="lbox" id="rssList"></div></div>
+  <div class="wrap" id="pgTel" hidden>
+    <p class="lead">${T('Telefon w tej samej sieci Wi‑Fi może pokazywać listę, dodawać adresy oraz wstrzymywać i wznawiać pobieranie. Nie trzeba niczego instalować.')}</p>
+    <label class="chk big"><input type="checkbox" id="telOn"> <span>${T('Pozwól sterować z telefonu')}</span></label>
+    <div id="telBox" hidden><div class="telqr"><div id="telQr"><button class="btn pri" id="telNew">${T('Połącz telefon')}</button></div>
+      <div><p id="telTip">${T('Naciśnij „Połącz telefon” i zeskanuj kod aparatem w telefonie.')}</p><label class="fld" id="telNetBox" hidden><span class="lbl">${T('Sieć')}</span><select id="telNet"></select></label>
+        <p class="note">${T('Gdy Windows zapyta o dostęp do sieci, zezwól tylko w sieciach prywatnych.')}</p><p class="note">${T('Włączaj tylko w swojej sieci domowej. Polecenia przyjmujemy wyłącznie od połączonych telefonów, ale nazwy na liście nie są szyfrowane.')}</p></div></div>
+      <h3>${T('Połączone telefony')}</h3><div id="telList"></div></div></div>` : ''}
   ${supported ? '' : `<div class="foot">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div>`}`;
 
   const setOpts = async (o) => { if (desktop) await window.paker.dlOpts(o); else window.PakerAndroid.dlOpts(JSON.stringify(o)); await refresh(); };
@@ -117,7 +125,7 @@
     }
     if (desktop && i.play && i.play.length) b.push(['play', i.status === 'done' ? '▶ Odtwórz' : '▶ Oglądaj już teraz']);
     if (i.status === 'choose') b.push(['choose', 'Wybierz pliki']);
-    if (i.seeding) b.push(['unseed', 'Zakończ udostępnianie']);
+    if (i.seeding) b.push(['unseed', 'Zakończ udostępnianie']); else if (desktop && i.kind === 'torrent' && i.status === 'done' && !i.wait) b.push(['seed', 'Udostępniaj']);
     if (desktop && i.status === 'done') b.push(['show', 'Pokaż w folderze']);
     if (i.status !== 'done') b.push(['cancel', 'Anuluj']); else b.push(['remove', 'Usuń z listy']);
     return b;
@@ -166,7 +174,7 @@
   async function doAct(id, a) {
     if (a === 'play') { const i = state.items.find((x) => x.id === id); if (i) player(i); return; }
     if (a === 'choose') { const i = state.items.find((x) => x.id === id); if (i) chooseFiles(i); return; }
-    try { await api.act(id, a); } catch (e) { /* element zniknął */ }
+    try { if (await api.act(id, a) === false && a === 'seed') toast(T('Nie znaleziono plików na dysku')); } catch (e) { /* element zniknął */ }
     refresh();
   }
 
@@ -262,7 +270,7 @@
     });
 
     /* zakładki i okno serwisu; strona serwisu leży nad programem, więc chowamy ją pod ustawieniami i oknami */
-    const showTab = (n) => { if (n === 'svc') icons(); for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; $('#pgRss').hidden = n !== 'rss'; if (n === 'rss') feeds(); place(); };
+    const showTab = (n) => { if (n === 'svc') icons(); for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; $('#pgRss').hidden = n !== 'rss'; $('#pgTel').hidden = n !== 'tel'; if (n === 'tel') tel(); else if (pairing) { pairing = false; window.paker.phone('cancel'); drawQr(null); } if (n === 'rss') feeds(); place(); };
     let opened = false, canBack = false;
     const home = () => { opened = false; $('#svcHome').hidden = false; $('#svcView').hidden = true; window.paker.svcNav('close'); };
     /* drugie kliknięcie w „Serwisy” też wraca do listy */
@@ -281,6 +289,7 @@
     $('.svcbar').onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b) return; if (b.dataset.n === 'close' || (b.dataset.n === 'back' && !canBack)) home(); else window.paker.svcNav(b.dataset.n); };
     window.paker.onSvc((st) => {
       if (st.icons) { icons(); return; }
+      if (st.phone) { if (pairing) { pairing = false; drawQr(null); toast(T('Telefon połączony')); } tel(); return; }
       if (st.after) { finale(st.after); return; }
       if (st.threat) { toast(T('Uwaga: Windows Defender znalazł zagrożenie w pliku {n}', { n: st.threat })); refresh(); return; }
       if (st.download) { toast(T('Pobieranie') + ': ' + st.download); showTab('list'); refresh(); return; }
@@ -299,6 +308,53 @@
       const d = dialog(`<h3>${T(name)}</h3><p class="note" id="fnT"></p><div class="row end"><button class="btn pri" data-x="no">${T('Anuluj')}</button></div>`, () => clearInterval(t));
       const show = () => { $('#fnT', d.el).textContent = T('Zostało sekund: {n}', { n: left }); }; show(); $('[data-x=no]', d.el).onclick = d.close; $('[data-x=no]', d.el).focus();
       t = setInterval(() => { if (--left > 0) return show(); d.close(); window.paker.afterGo(what); }, 1000);
+    };
+
+    /* ---------- telefon ---------- */
+    document.head.appendChild(Object.assign(document.createElement('script'), { src: 'qrcode.js' }));
+    let pairing = false;
+    function drawQr(p) {
+      const box = $('#telQr'); if (!p) { box.innerHTML = `<button class="btn pri" id="telNew">${T('Połącz telefon')}</button>`; $('#telNew').onclick = pair; $('#telTip').textContent = T('Naciśnij „Połącz telefon” i zeskanuj kod aparatem w telefonie.'); return; }
+      const q = window.qrcode(0, 'M'); q.addData(p.url); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+      box.innerHTML = `<svg viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="QR"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000" shape-rendering="crispEdges"/></svg>`; $('#telTip').textContent = T('Zeskanuj kod aparatem w telefonie i otwórz stronę. Kod działa 5 minut i tylko dla jednego telefonu.');
+    }
+    async function pair() { const p = await window.paker.phone('pair', $('#telNet').value); if (!p) { toast(T('Komputer nie jest w sieci domowej')); return; } pairing = true; drawQr(p); }
+    async function tel(s) {
+      s = s || await window.paker.phone('state'); if (!s) return; $('#telOn').checked = s.on; $('#telBox').hidden = !s.on; if (s.error) toast(T('Nie udało się włączyć sterowania z telefonu'));
+      if (pairing && !s.waiting) { pairing = false; drawQr(null); }
+      const net = $('#telNet'), was = net.value; net.innerHTML = s.addrs.map((a) => `<option value="${a.address}">${esc(a.name)} (${a.address})</option>`).join(''); if (s.addrs.some((a) => a.address === was)) net.value = was; $('#telNetBox').hidden = s.addrs.length < 2;
+      $('#telList').innerHTML = s.devices.length ? s.devices.map((d) => `<div class="fi"><span>${esc(d.name)}</span><em>${esc(new Intl.DateTimeFormat(LANG, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d.seen)))}</em><button class="btn sm" data-del="${d.id}">${T('Odłącz')}</button></div>`).join('') : `<p class="note">${T('Żaden telefon nie jest połączony.')}</p>`;
+    }
+    $('#telNew').onclick = pair; $('#telNet').onchange = () => { if (pairing) pair(); };
+    $('#telOn').onchange = async (e) => { pairing = false; drawQr(null); tel(await window.paker.phone('set', e.target.checked)); };
+    $('#telList').onclick = async (e) => { const b = e.target.closest('[data-del]'); if (b) tel(await window.paker.phone('remove', b.dataset.del)); };
+    setInterval(() => { if (!$('#pgTel').hidden) tel(); }, 15000);
+
+    /* ---------- tworzenie torrenta ---------- */
+    $('#bMake').onclick = () => {
+      let src = null, t = 0;
+      const d = dialog(`<h3>${T('Utwórz torrent')}</h3><div class="row"><button class="btn" data-p="0">${T('Wybierz plik')}</button><button class="btn" data-p="1">${T('Wybierz folder')}</button><b id="mkN"></b></div>
+        <div class="fld"><label>${T('Trackery, po jednym w wierszu (można zostawić puste)')}<textarea id="mkT" rows="3" spellcheck="false">${esc(store.get('trackers', ''))}</textarea></label></div>
+        <div class="fld"><label>${T('Komentarz (opcjonalnie)')}<input type="text" id="mkC" maxlength="500"></label></div>
+        <label class="chk"><input type="checkbox" id="mkP"> <span>${T('Prywatny: źródła tylko z podanych trackerów')}</span></label><label class="chk"><input type="checkbox" id="mkS" checked> <span>${T('Od razu udostępniaj, gdy program jest włączony')}</span></label>
+        <p class="note">${T('Udostępniaj tylko to, do czego masz prawa. Inni zobaczą Twój adres IP.')}</p><div class="pbar" id="mkB" hidden><i></i></div>
+        <div class="row end"><button class="btn" data-x="no">${T('Anuluj')}</button><button class="btn pri" data-x="ok" disabled>${T('Utwórz')}</button></div>`, () => clearInterval(t));
+      const ok = $('[data-x=ok]', d.el);
+      for (const b of d.el.querySelectorAll('[data-p]')) b.onclick = async () => { const r = await window.paker.makePick(b.dataset.p === '1'); if (r) { src = r; $('#mkN', d.el).textContent = (r.dir ? '📁 ' : '📄 ') + r.name; ok.disabled = false; } };
+      $('[data-x=no]', d.el).onclick = d.close;
+      ok.onclick = async () => {
+        const list = $('#mkT', d.el).value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean), priv = $('#mkP', d.el).checked;
+        if (list.some((x) => !/^(udp|https?):\/\/[^\s/]+/i.test(x))) { toast(T('Adres trackera zaczyna się od udp://, http:// albo https://')); return; }
+        if (priv && !list.length) { toast(T('Prywatny torrent potrzebuje trackera')); return; }
+        store.set('trackers', list.join('\n')); for (const x of d.el.querySelectorAll('button,input,textarea')) if (x.dataset.x !== 'no') x.disabled = true; $('[data-x=no]', d.el).textContent = T('Ukryj'); $('#mkB', d.el).hidden = false;
+        t = setInterval(async () => { const m = await window.paker.makeState(); if (m) $('#mkB i', d.el).style.width = (m.p * 100) + '%'; }, 300);
+        const r = await window.paker.makeGo({ trackers: list, priv, comment: $('#mkC', d.el).value.trim(), seed: $('#mkS', d.el).checked }); clearInterval(t); refresh();
+        if (!r || !r.ok) { toast(T(r && r.error === 'busy' ? 'Poczekaj, poprzedni torrent jeszcze się tworzy' : 'Nie udało się utworzyć torrenta')); d.close(); return; }
+        d.close(); if ($('#dlg')) { toast(T('Torrent gotowy')); return; }
+        const f = dialog(`<h3>${T('Torrent gotowy')}</h3><p>${esc(r.file)}</p><div class="fld"><label>${T('Link magnet do wysłania innym')}<textarea rows="3" readonly id="mkM">${esc(r.magnet)}</textarea></label></div>
+          <div class="row end"><button class="btn" data-x="show">${T('Pokaż w folderze')}</button><button class="btn" data-x="copy">${T('Kopiuj link')}</button><button class="btn pri" data-x="no">${T('Zamknij')}</button></div>`);
+        $('[data-x=no]', f.el).onclick = f.close; $('[data-x=show]', f.el).onclick = () => window.paker.makeShow(); $('[data-x=copy]', f.el).onclick = () => { const m = $('#mkM', f.el); m.select(); document.execCommand('copy'); toast(T('Skopiowano')); };
+      };
     };
 
     /* ---------- kanały RSS ---------- */
@@ -348,7 +404,7 @@
         <div class="fld"><label>${T('Folder obserwowany')}</label><div class="row"><code class="dir" id="uWatch">${esc(o.watch || T('wyłączony'))}</code><button class="btn sm" id="bWatch">${T('Zmień…')}</button><button class="btn sm" id="bWatchOff"${o.watch ? '' : ' hidden'}>${T('Wyłącz')}</button></div></div><p class="note">${T('Każdy plik .torrent zapisany w tym folderze sam trafi na listę.')}</p>
         ${o.canScan ? chk('scan', 'Sprawdzaj pobrane pliki w Windows Defenderze') : ''}`) : ''}
       ${sec('Udostępnianie', `${chk('seed', 'Po pobraniu torrenta dalej go udostępniaj')}<div class="two">${num('ratio', 'Zakończ, gdy wyślesz tyle razy więcej niż pobrano', 0, 1000, 0.1)}${num('seedMin', 'Zakończ po tylu minutach', 0, 1000000)}</div><p class="note">${T('0 = bez limitu. Kończy to, co nastąpi wcześniej.')}</p>`)}
-      ${sec('Połączenia i prywatność', `${desktop ? `<div class="fld"><label>${T('Torrenty działają tylko, gdy jest połączenie (np. VPN)')}<select data-o="vpn"><option value="">${T('Każde połączenie')}</option>${Array.from(new Set((o.nets || []).concat(o.vpn || []))).filter(Boolean).map((n) => `<option${n === o.vpn ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div><p class="note">${T('Gdy wybrane połączenie zniknie, torrenty staną. Wybór nie kieruje ruchu przez VPN: to robi program VPN.')}</p>` : chk('wifiOnly', 'Torrenty tylko przez Wi‑Fi')}
+      ${sec('Połączenia i prywatność', `${desktop ? `<div class="fld"><label>${T('Torrenty tylko przez połączenie (np. VPN)')}<select data-o="vpn"><option value="">${T('Każde połączenie')}</option>${Array.from(new Set((o.nets || []).concat(o.vpn || []))).filter(Boolean).map((n) => `<option value="${esc(n)}"${n === o.vpn ? ' selected' : ''}>${esc(n)}${/vpn|tun|tap|\bwg|wireguard|wintun|nord|proton|mullvad|surfshark|ppp/i.test(n) ? ' 🔒 VPN' : ''}</option>`).join('')}</select></label></div><p class="note">${T('Najpierw włącz VPN, potem wybierz go tutaj. Torrenty łączą się wtedy tylko przez niego: gdy zniknie, stają i ruszają po jego powrocie. Zwykłe pobieranie działa jak dotąd.')}</p>` : chk('wifiOnly', 'Torrenty tylko przez Wi‑Fi')}
         <div class="two">${num('torConns', 'Najwięcej połączeń', 10, 500)}${num('port', 'Port (0 = dowolny)', 0, 65535)}</div>
         ${chk('upnp', 'Otwieraj port w routerze sam (UPnP, NAT-PMP)')}${chk('dht', 'Szukaj źródeł także poza trackerami (DHT, PEX)')}${chk('encrypt', 'Szyfruj połączenia, gdy druga strona to potrafi')}`)}
       ${desktop ? `<label class="chk"><input type="checkbox" id="uMag"${o.magnet ? ' checked' : ''}> ${T('Otwieraj linki magnet w tym programie')}</label>

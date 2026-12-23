@@ -6,3 +6,4 @@ for d in web desktop/app android/app/src/main/assets; do
   mkdir -p "$d"
   for f in $FILES; do cp shared/$f "$d/$f"; done
 done
+cp desktop/qrcode.js desktop/app/qrcode.js
