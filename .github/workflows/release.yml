@@ -189,5 +189,5 @@ jobs:
           if [[ -z "$existing" ]]; then existing=$(git ls-remote origin "refs/tags/$tag" | cut -f1); fi
           [[ -z "$existing" || "$existing" == "$GITHUB_SHA" ]]
           (cd dist && files=(Downloads-Windows.exe Downloads-Setup-"$VERSION".exe Downloads-Linux.AppImage) && { [[ ! -f Downloads-Android.apk ]] || files+=(Downloads-Android.apk); } && sha256sum "${files[@]}" > SHA256SUMS.txt)
-          gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Downloads by Paker $tag" --notes-file RELEASE.md dist/*
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Downloader and Torrent by Paker $tag" --notes-file RELEASE.md dist/*
           gh release edit "$tag" --draft=false --latest

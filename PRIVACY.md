@@ -1,4 +1,4 @@
-# Prywatność / Privacy — Pobieranie by Paker / Downloads by Paker
+# Prywatność / Privacy — Pobieranie i Torrent by Paker / Downloader and Torrent by Paker
 
 **PL.** Bez konta, reklam śledzących i statystyk. Program pobiera pliki tylko spod adresów, które dodasz; te serwery widzą Twój adres IP. Przy torrentach program łączy się też z siecią BitTorrent (DHT, trackery) i z innymi użytkownikami, którzy widzą Twój adres IP i dostają od Ciebie pobrane części; po zakończeniu udostępnianie się zatrzymuje, chyba że je włączysz. W zakładce „Serwisy” strona wybranego serwisu działa w programie jak w przeglądarce: hasło wpisujesz na niej, program go nie czyta ani nie zapisuje, a ciasteczka logowania zostają na tym komputerze do wylogowania. Lista pobierań i ustawienia zostają na urządzeniu. Pasek u dołu pobiera listę i ikony innych programów Paker ze strony pakersoft.com (bez ciasteczek; serwer widzi adres IP, jak przy każdym wejściu na stronę). Przycisk „Prześlij uwagi” otwiera formularz na pakersoft.com i przekazuje mu nazwę programu, wersję, system i język; wiadomość wysyłasz sam.
 

@@ -5,7 +5,7 @@
   else root.PakerI18n = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   const NAMES = {"pl": "Polski", "en": "English", "de": "Deutsch", "fr": "Français", "es": "Español", "it": "Italiano", "pt": "Português", "nl": "Nederlands", "cs": "Čeština", "sk": "Slovenčina", "uk": "Українська", "ru": "Русский", "tr": "Türkçe", "zh": "中文"};
-  const APP_NAMES = {"pl": "Pobieranie by Paker", "en": "Downloads by Paker", "de": "Downloads by Paker", "fr": "Téléchargements by Paker", "es": "Descargas by Paker", "it": "Download by Paker", "pt": "Transferências by Paker", "nl": "Downloads by Paker", "cs": "Stahování by Paker", "sk": "Sťahovanie by Paker", "uk": "Завантаження by Paker", "ru": "Загрузки by Paker", "tr": "İndirmeler by Paker", "zh": "下载 by Paker"};
+  const APP_NAMES = {"pl": "Pobieranie i Torrent by Paker", "en": "Downloader and Torrent by Paker", "de": "Downloader und Torrent by Paker", "fr": "Téléchargement et Torrent by Paker", "es": "Descargas y Torrent by Paker", "it": "Download e Torrent by Paker", "pt": "Transferências e Torrent by Paker", "nl": "Downloader en Torrent by Paker", "cs": "Stahování a Torrent by Paker", "sk": "Sťahovanie a Torrent by Paker", "uk": "Завантаження й Torrent by Paker", "ru": "Загрузки и Torrent by Paker", "tr": "İndirme ve Torrent by Paker", "zh": "下载与 Torrent by Paker"};
   const CODES = ["en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh"];
   const TAGLINE_KEY = "pobierze wszystko, szybko";
   const D = {

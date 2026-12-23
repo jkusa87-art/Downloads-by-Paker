@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">下载 by Paker</string>
+    <string name="app_name">下载与 Torrent by Paker</string>
     <string name="share_title">分享</string>
     <string name="save_failed">无法保存文件</string>
     <string name="saved">已保存到“下载”中的“Downloads by Paker”文件夹</string>

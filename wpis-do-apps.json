@@ -1,7 +1,7 @@
 {
   "id": "downloads",
-  "name": "Pobieranie by Paker",
-  "nameEn": "Downloads by Paker",
+  "name": "Pobieranie i Torrent by Paker",
+  "nameEn": "Downloader and Torrent by Paker",
   "repo": "jkusa87-art/Downloads-by-Paker",
   "asset": "Downloads-Windows.exe",
   "silentArgs": "/S",

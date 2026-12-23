@@ -1,7 +1,7 @@
-## Downloads by Paker 0.2.0
+## Downloader and Torrent by Paker 0.2.1
 
-- Torrenty (Windows i Linux): linki magnet i pliki .torrent, wybór plików z paczki, limit wysyłania. Po pobraniu udostępnianie samo się kończy, chyba że włączysz je w ustawieniach.
-- Zakładka „Serwisy”: zaloguj się na stronie MEGA, Chomikuj, Dropbox, OneDrive i innych w oknie programu. Pobierane pliki trafiają na wspólną listę.
-- Nowy układ: jedno pole na adres, lista na całe okno, ustawienia pod zębatką.
+- Nowa nazwa: **Pobieranie i Torrent by Paker**, żeby od razu było widać, że program obsługuje torrenty. Aktualizacja wchodzi w miejsce poprzedniej wersji, a ustawienia i lista pobierania zostają.
+- Torrenty działają w wersji na Windows i Linuxa. Wersja na Androida pobiera na razie zwykłe adresy.
 
-Torrents (Windows and Linux): magnet links and .torrent files, choosing files from a package, upload limit. Sharing stops after the download unless you turn it on in settings. New “Services” tab: sign in to MEGA, Dropbox, OneDrive and others inside the program; downloaded files go to the same list. New layout: one address field, a full-window list, settings under the gear icon.
+- New name: **Downloader and Torrent by Paker**, so it is clear that the program supports torrents. The update replaces the previous version and keeps your settings and download list.
+- Torrents work in the Windows and Linux versions. The Android version downloads regular addresses for now.

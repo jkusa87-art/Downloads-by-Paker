@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Transferências by Paker</string>
+    <string name="app_name">Transferências e Torrent by Paker</string>
     <string name="share_title">Compartilhar</string>
     <string name="save_failed">Não foi possível salvar o arquivo</string>
     <string name="saved">Salvo em Downloads, na pasta “Downloads by Paker”</string>

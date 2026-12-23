@@ -1,7 +1,7 @@
 {
   "name": "downloads-by-paker",
-  "version": "0.2.0",
-  "description": "Downloads by Paker — downloads everything, fast",
+  "version": "0.2.1",
+  "description": "Downloader and Torrent by Paker — downloads everything, fast",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",
   "license": "GPL-3.0",

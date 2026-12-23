@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Stahování by Paker</string>
+    <string name="app_name">Stahování a Torrent by Paker</string>
     <string name="share_title">Sdílet</string>
     <string name="save_failed">Soubor se nepodařilo uložit</string>
     <string name="saved">Uloženo do Stažených souborů, složka „Downloads by Paker“</string>

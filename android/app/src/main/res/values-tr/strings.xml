@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">İndirmeler by Paker</string>
+    <string name="app_name">İndirme ve Torrent by Paker</string>
     <string name="share_title">Paylaş</string>
     <string name="save_failed">Dosya kaydedilemedi</string>
     <string name="saved">İndirilenler’de “Downloads by Paker” klasörüne kaydedildi</string>

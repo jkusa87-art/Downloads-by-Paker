@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Pobieranie by Paker</string>
+    <string name="app_name">Pobieranie i Torrent by Paker</string>
     <string name="share_title">Udostępnij</string>
     <string name="save_failed">Nie udało się zapisać pliku</string>
     <string name="saved">Zapisano w Pobranych, w folderze „Downloads by Paker”</string>

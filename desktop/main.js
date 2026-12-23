@@ -31,7 +31,7 @@ const MAX_SAVE = 64 * 1024 * 1024;
 /* tytuł okna w języku systemu (14 języków, inaczej angielski) – strona i tak ustawia go po wybraniu języka */
 function appTitle() {
   try { const I = require(path.join(__dirname, 'app', 'i18n.js')); return I.APP_NAMES[I.pick('', [app.getLocale()])]; }
-  catch { return 'Downloads by Paker'; }
+  catch { return 'Downloader and Torrent by Paker'; }
 }
 
 function createWindow() {

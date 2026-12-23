@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Downloads by Paker</string>
+    <string name="app_name">Downloader and Torrent by Paker</string>
     <string name="share_title">Share</string>
     <string name="save_failed">Could not save the file</string>
     <string name="saved">Saved to Downloads, in the “Downloads by Paker” folder</string>
