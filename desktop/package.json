@@ -1,6 +1,6 @@
 {
   "name": "downloads-by-paker",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Downloader and Torrent by Paker — downloads everything, fast",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",
@@ -26,7 +26,8 @@
       "icon.png",
       "engine.js",
       "torrent.js",
-      "serwisy.js"
+      "serwisy.js",
+      "icons.js"
     ],
     "win": {
       "target": "dir",

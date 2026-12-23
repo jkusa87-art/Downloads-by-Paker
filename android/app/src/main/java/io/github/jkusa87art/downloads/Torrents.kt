@@ -49,6 +49,7 @@ class Torrents(
         @Volatile var speed = 0; @Volatile var up = 0; @Volatile var peers = 0
         @Volatile var handle: TorrentHandle? = null
         @Volatile var probe: Thread? = null
+        @Volatile var queued = false; var sent = 0L; var base = 0L; var auto = false
         val live get() = status == "probing" || status == "downloading"
     }
 
@@ -63,12 +64,19 @@ class Torrents(
     @Volatile var upLimit = 262144; private set
     @Volatile var limit = 0; private set
     @Volatile var wifiOnly = true; private set
+    // te same ustawienia co na komputerze: tryb wolny z harmonogramem, kolejka, udostępnianie, połączenia
+    private var altOn = false; private var altLimit = 524288; private var altUp = 65536
+    private var sched = false; private var schedFrom = 480; private var schedTo = 1020; private var schedDays = 31
+    private var active = 3; private var ratio = 1.0; private var seedMin = 0; private var conns = 120; private var port = 0
+    private var upnp = true; private var dht = true; private var encrypt = true; private var inOrder = false; private var auto = true
+    private var applied = ""
     /** Bez połączenia (albo bez Wi-Fi, gdy tak ustawiono) torrenty czekają. */
     @Volatile private var netOk = true
 
     init {
         stateDir.mkdirs()
         load()
+        run { comeBack() }
         exec.scheduleWithFixedDelay({ try { tick() } catch (e: Throwable) { /* następny obrót */ } }, 1, 1, TimeUnit.SECONDS)
     }
 
@@ -90,6 +98,7 @@ class Torrents(
             i.files = (0 until f.length()).map { f.getJSONObject(it).let { x -> Entry(x.getString("name"), x.getLong("size"), x.getInt("n")) } }
             val p = o.optJSONArray("pick") ?: JSONArray()
             i.pick = (0 until p.length()).map { p.getInt(it) }.filter { it in i.files.indices }
+            i.sent = o.optLong("sent"); i.auto = o.optBoolean("auto")
             if (i.status !in listOf("done", "error", "choose")) i.status = "paused"
             items[id] = i
             seq = maxOf(seq, id.substring(1).toInt() + 1)
@@ -100,11 +109,11 @@ class Torrents(
         val a = JSONArray()
         for (i in items.values) a.put(
             JSONObject().put("id", i.id).put("url", i.url).put("hash", i.hash).put("name", i.name).put("root", i.root).put("path", i.path)
-                .put("size", i.size).put("got", i.got).put("status", i.status).put("error", i.error).put("added", i.added).put("done", i.done).put("ask", i.ask)
+                .put("size", i.size).put("got", i.got).put("status", i.status).put("error", i.error).put("added", i.added).put("done", i.done).put("ask", i.ask).put("sent", i.sent).put("auto", i.auto || i.live || i.handle != null)
                 .put("files", JSONArray().also { f -> i.files.forEach { x -> f.put(JSONObject().put("name", x.name).put("size", x.size).put("n", x.n)) } })
                 .put("pick", JSONArray().also { p -> i.pick.forEach { x -> p.put(x) } }),
         )
-        val o = JSONObject().put("seed", seed).put("upLimit", upLimit).put("limit", limit).put("wifiOnly", wifiOnly)
+        val o = opts()
         try {
             val t = File(stateDir, "torrents.json.tmp")
             t.writeText(JSONObject().put("opts", o).put("items", a).toString())
@@ -117,23 +126,70 @@ class Torrents(
         fun num(k: String, d: Int) = o.optLong(k, d.toLong()).let { if (it in 0..1_000_000_000L) it.toInt() else d }
         upLimit = num("upLimit", upLimit); limit = num("limit", limit)
         seed = o.optBoolean("seed", seed); wifiOnly = o.optBoolean("wifiOnly", wifiOnly)
+        altOn = o.optBoolean("altOn", altOn); altLimit = num("altLimit", altLimit); altUp = num("altUp", altUp)
+        sched = o.optBoolean("sched", sched); schedFrom = num("schedFrom", schedFrom).coerceIn(0, 1439); schedTo = num("schedTo", schedTo).coerceIn(0, 1439); schedDays = num("schedDays", schedDays) and 127
+        active = num("torActive", active).coerceIn(1, 50); seedMin = num("seedMin", seedMin); conns = num("torConns", conns).coerceIn(10, 500); port = num("port", port).coerceIn(0, 65535)
+        ratio = o.optDouble("ratio", ratio).let { if (it.isNaN()) ratio else it.coerceIn(0.0, 1000.0) }
+        upnp = o.optBoolean("upnp", upnp); dht = o.optBoolean("dht", dht); encrypt = o.optBoolean("encrypt", encrypt); inOrder = o.optBoolean("inOrder", inOrder); auto = o.optBoolean("auto", auto)
     }
 
     fun setOpts(json: String) {
         try { readOpts(JSONObject(json)) } catch (e: Exception) { return }
         save()
         run {
-            session?.let { it.downloadRateLimit(limit); it.uploadRateLimit(upLimit) }
+            session?.applySettings(settings()); applied = ""
+            synchronized(lock) { items.values.toList() }.forEach { i -> i.handle?.let { h -> if (h.isValid) order(h) } }
             if (!seed) synchronized(lock) { items.values.filter { it.status == "done" && it.handle != null } }.forEach { drop(it) }
         }
     }
     fun opts(): JSONObject = JSONObject().put("seed", seed).put("upLimit", upLimit).put("limit", limit).put("wifiOnly", wifiOnly)
+        .put("altOn", altOn).put("altLimit", altLimit).put("altUp", altUp).put("sched", sched).put("schedFrom", schedFrom).put("schedTo", schedTo).put("schedDays", schedDays)
+        .put("torActive", active).put("ratio", ratio).put("seedMin", seedMin).put("torConns", conns).put("port", port).put("upnp", upnp).put("dht", dht).put("encrypt", encrypt)
+        .put("inOrder", inOrder).put("auto", auto).put("slow", slow())
+
+    /** Czy obowiązują wolniejsze limity: włączone ręcznie albo z harmonogramu (dni: bit 0 = poniedziałek). */
+    fun slow(now: java.util.Calendar = java.util.Calendar.getInstance()): Boolean {
+        if (altOn) return true
+        if (!sched) return false
+        val min = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
+        val day = (now.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7
+        fun on(d: Int) = schedDays shr ((d + 7) % 7) and 1 == 1
+        return if (schedFrom == schedTo) on(day) else if (schedFrom < schedTo) on(day) && min in schedFrom until schedTo
+        else on(day) && min >= schedFrom || on(day - 1) && min < schedTo
+    }
+    private fun speeds() { // limit zmienia się sam o godzinie z harmonogramu
+        val s = session ?: return; val slow = slow(); val d = if (slow) altLimit else limit; val u = if (slow) altUp else upLimit
+        if ("$d/$u" == applied) return
+        applied = "$d/$u"; s.downloadRateLimit(d); s.uploadRateLimit(u)
+    }
+    private fun order(h: TorrentHandle) { if (inOrder) h.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD) else h.unsetFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD) }
+    private fun settings(): SettingsPack {
+        val p = SettingsPack(); val slow = slow()
+        p.isEnableDht = network && dht
+        p.isEnableLsd = false // nie rozgłaszamy się w sieci lokalnej
+        p.listenInterfaces(if (network) "0.0.0.0:$port,[::]:$port" else "127.0.0.1:0")
+        p.activeDownloads(active); p.activeSeeds(8); p.activeLimit(active + 20); p.connectionsLimit(conns)
+        p.setBoolean(org.libtorrent4j.swig.settings_pack.bool_types.enable_upnp.swigValue(), network && upnp)
+        p.setBoolean(org.libtorrent4j.swig.settings_pack.bool_types.enable_natpmp.swigValue(), network && upnp)
+        val enc = if (encrypt) org.libtorrent4j.swig.settings_pack.enc_policy.pe_enabled else org.libtorrent4j.swig.settings_pack.enc_policy.pe_disabled
+        p.setInteger(org.libtorrent4j.swig.settings_pack.int_types.out_enc_policy.swigValue(), enc.swigValue())
+        p.setInteger(org.libtorrent4j.swig.settings_pack.int_types.in_enc_policy.swigValue(), enc.swigValue())
+        p.maxMetadataSize = 16 * 1024 * 1024
+        p.downloadRateLimit(if (slow) altLimit else limit); p.uploadRateLimit(if (slow) altUp else upLimit)
+        return p
+    }
+    /** Po uruchomieniu programu wraca to, co pracowało przy zamykaniu. */
+    private fun comeBack() {
+        val back = synchronized(lock) { items.values.filter { it.auto }.also { l -> l.forEach { it.auto = false } } }
+        if (!auto) return
+        for (i in back) if (i.status == "paused") act(i.id, "resume") else if (i.status == "done" && seed) run { start(i) }
+    }
 
     fun list(): JSONArray = synchronized(lock) {
         val a = JSONArray()
         for (i in items.values) {
             val o = JSONObject().put("id", i.id).put("kind", "torrent").put("url", i.url).put("name", i.name).put("size", i.size).put("got", i.got)
-                .put("status", i.status).put("error", i.error).put("speed", i.speed).put("up", i.up).put("peers", i.peers).put("conns", 1)
+                .put("status", if (i.queued && i.status == "downloading") "queued" else i.status).put("error", i.error).put("sent", i.sent).put("speed", i.speed).put("up", i.up).put("peers", i.peers).put("conns", 1)
                 .put("seeding", i.status == "done" && i.handle != null).put("added", i.added).put("wait", !netOk && i.live)
             if (i.status == "choose") o.put("files", JSONArray().also { f -> i.files.forEach { x -> f.put(JSONObject().put("name", x.name).put("size", x.size)) } })
             a.put(o)
@@ -156,15 +212,8 @@ class Torrents(
     // ---------- sesja ----------
     private fun session(): SessionManager = synchronized(lock) {
         session?.let { return it }
-        val p = SettingsPack()
-        p.isEnableDht = network
-        p.isEnableLsd = false // nie rozgłaszamy się w sieci lokalnej
-        p.listenInterfaces(if (network) "0.0.0.0:0,[::]:0" else "127.0.0.1:0")
-        p.activeDownloads(8); p.activeSeeds(8); p.activeLimit(20); p.connectionsLimit(120)
-        p.maxMetadataSize = 16 * 1024 * 1024
-        p.downloadRateLimit(limit); p.uploadRateLimit(upLimit)
         val s = SessionManager()
-        s.start(SessionParams(p).also { it.setPosixDiskIO() }) // zwykły zapis: mapowanie plików w pamięci zawodzi na części telefonów
+        s.start(SessionParams(settings()).also { it.setPosixDiskIO() }) // zwykły zapis: mapowanie plików w pamięci zawodzi na części telefonów
         session = s
         s
     }
@@ -284,7 +333,8 @@ class Torrents(
     }
 
     private fun start(i: Item) {
-        if (i.status != "downloading" || i.handle != null) return
+        val seeding = i.status == "done"
+        if (i.status != "downloading" && !seeding || i.handle != null) return
         val src = try { parse(desc(i).readBytes()) } catch (e: Throwable) { fail(i, "badtorrent"); return }
         try {
             val ti = info(src)
@@ -310,7 +360,7 @@ class Torrents(
             val s = session(); val ec = ErrorCode(org.libtorrent4j.swig.error_code())
             val h = SessionHandle(s.swig()).addTorrent(p, ec)
             if (ec.isError || !h.isValid) { fail(i, "disk"); return }
-            i.handle = h
+            i.base = i.sent; i.handle = h; order(h)
             if (netOk) play(h)
             save()
         } catch (e: LinkageError) { fail(i, "torrentlib") } catch (e: Exception) { fail(i, "disk") }
@@ -326,12 +376,15 @@ class Torrents(
     private fun fail(i: Item, code: String) { synchronized(lock) { i.status = "error"; i.error = code }; run { drop(i) }; save(); changed() }
 
     private fun tick() {
+        speeds()
         val before = activity().first
         for (i in synchronized(lock) { items.values.toList() }) {
             val h = i.handle ?: continue
             if (!h.isValid) continue
             val st = h.status(false)
             i.peers = st.numPeers(); i.up = st.uploadPayloadRate(); i.speed = if (i.status == "downloading") st.downloadPayloadRate() else 0
+            i.sent = i.base + st.allTimeUpload(); i.queued = netOk && st.flags().and_(TorrentFlags.PAUSED).non_zero()
+            if (i.status == "done" && (ratio > 0 && i.sent >= i.size * ratio || seedMin > 0 && System.currentTimeMillis() - i.done >= seedMin * 60000L)) { drop(i); save(); continue }
             if (i.status != "downloading") continue
             if (st.errorCode().isError) { fail(i, "disk"); continue }
             val w = st.totalWanted()

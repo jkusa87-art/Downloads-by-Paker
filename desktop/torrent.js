@@ -4,57 +4,84 @@
 module.exports = function createTorrents(deps) {
   const { core, fs, path, stateDir, getDir, loadLib, clientOpts, testPeers } = deps;
   const fsp = fs.promises, stateFile = path.join(stateDir, 'torrents.json');
-  const opts = { upLimit: 262144, seed: false, limit: 0 };
+  /* limity w bajtach na sekundę, 0 = bez limitu; sched*: minuty od północy, dni: bit 0 = poniedziałek */
+  const opts = { limit: 0, upLimit: 262144, altOn: false, altLimit: 524288, altUp: 65536, sched: false, schedFrom: 480, schedTo: 1020, schedDays: 31,
+    torActive: 3, seed: false, ratio: 1, seedMin: 0, conns: 55, port: 0, upnp: true, dht: true, encrypt: true, inOrder: false, auto: true, vpn: '' };
+  const NUM = { limit: 1e10, upLimit: 1e10, altLimit: 1e10, altUp: 1e10, schedFrom: 1439, schedTo: 1439, schedDays: 127, seedMin: 1e6, port: 65535 }, MIN = { torActive: [1, 50], conns: [10, 500] }, BOOL = ['altOn', 'sched', 'seed', 'upnp', 'dht', 'encrypt', 'inOrder', 'auto'];
+  const netNames = deps.netNames || (() => Object.keys(require('os').networkInterfaces()));
   const items = new Map(), runs = new Map();
-  let client = null, seq = 0, saveT = null;
+  let client = null, seq = 0, saveT = null, applied = '', vpnDown = false, vpnAt = 0, crashes = 0, hadLimit = false;
   const exists = (p) => { try { fs.accessSync(p); return true; } catch (e) { return false; } };
   const descFile = (i) => path.join(stateDir, 'torrents', i.id + '.torrent');
 
   async function getClient() {
     if (!client) {
       client = (async () => {
-        const WebTorrent = await loadLib(), c = new WebTorrent(Object.assign({ utp: false, maxConns: 55 }, clientOpts || {}));
-        c.on('error', () => { /* pojedynczy błąd nie zamyka programu */ }); limits(c); return c;
+        const WebTorrent = await loadLib();
+        const c = new WebTorrent(Object.assign({ utp: false, maxConns: opts.conns, torrentPort: crashes ? 0 : opts.port, natUpnp: opts.upnp, natPmp: opts.upnp, secure: opts.encrypt ? 1 : 0 }, opts.dht ? {} : { dht: false, utPex: false, lsd: false }, clientOpts || {}));
+        c.on('error', () => { if (c.destroyed && crashes < 3) { crashes++; reconnect(); } }); // np. zajęty port: próbujemy na wolnym
+        limits(c, true); return c;
       })();
       client.catch(() => { client = null; });
     }
     return client;
   }
-  function limits(c) { c.throttleDownload(opts.limit > 0 ? opts.limit : -1); c.throttleUpload(opts.upLimit > 0 ? opts.upLimit : -1); }
+  const speedNow = () => core.speedNow(opts, new Date());
+  function limits(c, force) {
+    const s = speedNow(), k = s.limit + '/' + s.up; if (!force && k === applied) return; applied = k;
+    c.throttleDownload(s.limit > 0 ? s.limit : -1); c.throttleUpload(s.up > 0 ? s.up : -1);
+  }
+  /* zmiana portu, szyfrowania albo sposobu szukania źródeł wymaga nowego klienta; torrenty wracają same */
+  function reconnect() {
+    const back = Array.from(runs.keys()).map((id) => items.get(id)).filter(Boolean), old = client; client = null;
+    Promise.all(back.map((i) => stop(i.id))).then(() => { if (old) old.then((c) => { if (!c.destroyed) c.destroy(); }).catch(() => {}); for (const i of back) if (items.has(i.id)) again(i); });
+  }
+  function again(i) { if (i.status === 'done') start(i); else if (i.status === 'probing' && i.url) describe(i, i.url); else if (i.pick.length) begin(i); }
+  /* kolejka: naraz pracuje najwyżej tyle torrentów, ile ustawiono */
+  const working = () => Array.from(runs.keys()).filter((id) => { const i = items.get(id); return i && i.status === 'downloading'; }).length;
+  function begin(i) { if (vpnDown || working() >= opts.torActive) { i.status = 'queued'; i.error = ''; save(); } else start(i); }
+  function pump() { if (vpnDown) return; for (const i of Array.from(items.values()).sort((a, b) => a.added - b.added)) { if (working() >= opts.torActive) return; if (i.status === 'queued') start(i); } }
+  /* wybrane połączenie (np. VPN) zniknęło: wszystko staje, a po jego powrocie rusza dalej */
+  function vpnCheck() {
+    const down = !!opts.vpn && !netNames().includes(opts.vpn); if (down === vpnDown) return; vpnDown = down;
+    if (down) for (const id of Array.from(runs.keys())) { const i = items.get(id); stop(id); if (!i) continue; if (i.status === 'downloading') i.status = 'queued'; else if (i.status === 'probing') i.hold = true; else i.reseed = true; }
+    else { for (const i of items.values()) { if (i.hold) { i.hold = false; if (i.status === 'probing' && i.url) describe(i, i.url); } if (i.reseed) { i.reseed = false; if (i.status === 'done') start(i); } } pump(); }
+  }
 
-  const FIELDS = ['id', 'url', 'hash', 'name', 'dir', 'root', 'size', 'got', 'status', 'error', 'files', 'pick', 'added', 'finished', 'path'];
+  const FIELDS = ['id', 'url', 'hash', 'name', 'dir', 'root', 'size', 'got', 'status', 'error', 'files', 'pick', 'added', 'finished', 'path', 'sent', 'auto'];
   function saveNow() {
     clearTimeout(saveT);
     try {
       fs.mkdirSync(stateDir, { recursive: true });
-      const data = { opts: { upLimit: opts.upLimit, seed: opts.seed }, items: Array.from(items.values()).map((i) => Object.fromEntries(FIELDS.map((k) => [k, i[k]]))) };
+      const data = { opts, items: Array.from(items.values()).map((i) => Object.assign(Object.fromEntries(FIELDS.map((k) => [k, i[k]])), { auto: !!(i.auto || i.hold || i.reseed || runs.has(i.id) || i.status === 'queued') })) };
       fs.writeFileSync(stateFile + '.tmp', JSON.stringify(data)); fs.renameSync(stateFile + '.tmp', stateFile);
     } catch (e) { /* stan zapisujemy, gdy się da */ }
   }
   function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); if (saveT.unref) saveT.unref(); }
   function load() {
     let d; try { d = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (e) { return; }
-    if (d.opts) setOpts(d.opts);
+    if (d.opts) { hadLimit = 'limit' in d.opts; readOpts(d.opts); }
     for (const i of Array.isArray(d.items) ? d.items : []) {
       if (!i || !/^t\d+$/.test(i.id)) continue;
       const it = Object.assign({ speed: 0, up: 0, peers: 0 }, Object.fromEntries(FIELDS.map((k) => [k, i[k]])));
-      if (it.status !== 'done' && it.status !== 'error' && it.status !== 'choose') it.status = 'paused';
+      it.sent = +it.sent || 0; if (it.status !== 'done' && it.status !== 'error' && it.status !== 'choose') it.status = 'paused';
       items.set(it.id, it); seq = Math.max(seq, +it.id.slice(1) + 1);
     }
   }
-  const pub = (i) => ({ id: i.id, kind: 'torrent', url: i.url, name: i.name, size: i.size, got: i.got, status: i.status, error: i.error, speed: i.speed || 0, up: i.up || 0, peers: i.peers || 0, seeding: i.status === 'done' && runs.has(i.id), added: i.added, finished: i.finished, path: i.path, files: i.status === 'choose' ? i.files : undefined });
+  const pub = (i) => ({ id: i.id, kind: 'torrent', url: i.url, name: i.name, size: i.size, got: i.got, status: i.status, error: i.error, speed: i.speed || 0, up: i.up || 0, sent: i.sent || 0, peers: i.peers || 0, wait: vpnDown && (i.status === 'queued' || i.status === 'probing' || i.reseed) ? 'vpn' : '', seeding: i.status === 'done' && runs.has(i.id), added: i.added, finished: i.finished, path: i.path, files: i.status === 'choose' ? i.files : undefined });
   const list = () => Array.from(items.values()).map(pub);
 
   function stop(id) { // zatrzymuje wymianę, pobrane dane zostają na dysku
     const r = runs.get(id); if (!r) return Promise.resolve();
-    runs.delete(id); r.stopped = true; const i = items.get(id); if (i) { i.speed = i.up = i.peers = 0; }
+    runs.delete(id); r.stopped = true; const i = items.get(id); if (i) { i.speed = i.up = i.peers = 0; if (r.t && r.base != null) i.sent = r.base + (r.t.uploaded || 0); }
     return new Promise((res) => { if (!r.t || r.t.destroyed) return res(); r.t.destroy({ destroyStore: false }, () => res()); });
   }
-  function fail(i, code) { stop(i.id); i.status = 'error'; i.error = code; save(); }
+  function fail(i, code) { stop(i.id); i.status = 'error'; i.error = code; save(); pump(); }
   const peersOf = (t) => t.wires.map((w) => (w.remoteAddress ? (w.remoteAddress.includes(':') ? '[' + w.remoteAddress + ']' : w.remoteAddress) + ':' + w.remotePort : '')).filter(Boolean);
 
   /* krok 1: opis torrenta; nic nie jest pobierane ani zapisywane w folderze użytkownika */
   async function describe(i, source) {
+    if (vpnDown) { i.status = 'probing'; i.hold = typeof source === 'string'; if (i.hold) return save(); }
     const r = { stopped: false, t: null }; runs.set(i.id, r); i.status = 'probing'; i.error = ''; save();
     let c; try { c = await getClient(); } catch (e) { if (!r.stopped) fail(i, 'torrentlib'); return; }
     if (r.stopped) return;
@@ -76,7 +103,7 @@ module.exports = function createTorrents(deps) {
   }
   /* krok 2: pobieranie wybranych plików */
   async function start(i) {
-    const r = { stopped: false, t: null }; runs.set(i.id, r); i.status = 'downloading'; i.error = ''; save();
+    const seeding = i.status === 'done', r = { stopped: false, t: null, base: i.sent || 0 }; runs.set(i.id, r); if (!seeding) i.status = 'downloading'; i.error = ''; save();
     let buf, c;
     try { buf = await fsp.readFile(descFile(i)); } catch (e) { return fail(i, 'badtorrent'); }
     if (!i.root) { // nie nadpisujemy cudzych plików o tej samej nazwie
@@ -85,7 +112,7 @@ module.exports = function createTorrents(deps) {
     }
     try { await fsp.mkdir(i.root, { recursive: true }); c = await getClient(); } catch (e) { return fail(i, 'disk'); }
     if (r.stopped) return;
-    try { r.t = c.add(buf, { path: i.root, deselect: true }); } catch (e) { return fail(i, 'badtorrent'); }
+    try { r.t = c.add(buf, { path: i.root, deselect: true, strategy: opts.inOrder ? 'sequential' : 'rarest' }); } catch (e) { return fail(i, 'badtorrent'); }
     r.t.on('error', () => { if (!r.stopped) fail(i, 'disk'); });
     r.t.on('ready', () => { if (r.stopped) return; for (const n of i.pick) r.t.files[n].select(); r.ready = true; });
     r.t.once('infoHash', () => { for (const p of (i.peersKnown || []).concat(testPeers || [])) r.t.addPeer(p); });
@@ -93,7 +120,7 @@ module.exports = function createTorrents(deps) {
   function choose(id, pick) {
     const i = items.get(id); if (!i || i.status !== 'choose' || !Array.isArray(pick)) return false;
     pick = Array.from(new Set(pick.map(Number))).filter((n) => Number.isInteger(n) && n >= 0 && n < i.files.length); if (!pick.length) return false;
-    i.pick = pick; i.size = pick.reduce((a, n) => a + i.files[n].size, 0); i.got = 0; start(i); return true;
+    i.pick = pick; i.size = pick.reduce((a, n) => a + i.files[n].size, 0); i.got = 0; begin(i); return true;
   }
   async function finish(i) {
     i.finishing = true; i.got = i.size; const only = i.files.length === 1;
@@ -102,12 +129,14 @@ module.exports = function createTorrents(deps) {
     if (!opts.seed && i.pick.length < i.files.length) { // granice części zostawiają okruchy niewybranych plików
       for (let n = 0; n < i.files.length; n++) if (!i.pick.includes(n)) await fsp.rm(path.join(i.root, i.files[n].name), { force: true }).catch(() => {});
     }
-    i.status = 'done'; i.finished = Date.now(); i.finishing = false; save();
+    i.status = 'done'; i.finished = Date.now(); i.finishing = false; save(); pump();
   }
   const tick = setInterval(() => {
+    if (Date.now() - vpnAt > 2000) { vpnAt = Date.now(); vpnCheck(); if (client) client.then((c) => limits(c)).catch(() => {}); }
     for (const [id, r] of runs) {
       const i = items.get(id), t = r.t; if (!i || !t || t.destroyed) continue;
-      i.peers = t.numPeers; i.up = t.uploadSpeed; i.speed = i.status === 'downloading' ? t.downloadSpeed : 0;
+      i.peers = t.numPeers; i.up = t.uploadSpeed; i.speed = i.status === 'downloading' ? t.downloadSpeed : 0; if (r.base != null) i.sent = r.base + (t.uploaded || 0);
+      if (i.status === 'done' && ((opts.ratio > 0 && i.sent >= i.size * opts.ratio) || (opts.seedMin > 0 && Date.now() - i.finished >= opts.seedMin * 60000))) { stop(id); save(); continue; }
       if (i.status === 'downloading' && r.ready && !i.finishing) {
         i.got = i.pick.reduce((a, n) => a + Math.min(t.files[n].length, t.files[n].downloaded), 0);
         if (i.pick.every((n) => t.files[n].progress >= 1)) finish(i).catch(() => fail(i, 'disk'));
@@ -128,11 +157,11 @@ module.exports = function createTorrents(deps) {
   }
   function act(id, a) {
     const i = items.get(id); if (!i) return false;
-    if (a === 'pause') { if (i.status === 'downloading' || i.status === 'probing') { stop(id); i.status = 'paused'; } }
-    else if (a === 'resume') { if (i.status === 'paused' || i.status === 'error') { if (i.pick.length) start(i); else if (i.files.length) i.status = 'choose'; else if (i.url) describe(i, i.url); else return false; } }
-    else if (a === 'unseed') stop(id);
+    if (a === 'pause') { if (i.status === 'downloading' || i.status === 'probing' || i.status === 'queued') { stop(id); i.hold = false; i.status = 'paused'; pump(); } }
+    else if (a === 'resume') { if (i.status === 'paused' || i.status === 'error') { if (i.pick.length) begin(i); else if (i.files.length) i.status = 'choose'; else if (i.url) describe(i, i.url); else return false; } }
+    else if (a === 'unseed') { i.reseed = false; stop(id); }
     else if (a === 'cancel' || a === 'remove') {
-      const drop = i.status !== 'done' && i.root; items.delete(id);
+      const drop = i.status !== 'done' && i.root; items.delete(id); pump();
       stop(id).then(async () => {
         await fsp.rm(descFile(i), { force: true }).catch(() => {});
         if (!drop) return;
@@ -144,17 +173,27 @@ module.exports = function createTorrents(deps) {
     } else return false;
     save(); return true;
   }
+  function readOpts(o) {
+    for (const [k, max] of Object.entries(NUM)) if (o[k] != null && isFinite(+o[k]) && +o[k] >= 0 && +o[k] <= max) opts[k] = Math.floor(+o[k]);
+    for (const [k, [lo, hi]] of Object.entries(MIN)) if (o[k] != null && isFinite(+o[k])) opts[k] = Math.min(hi, Math.max(lo, Math.floor(+o[k])));
+    for (const k of BOOL) if (typeof o[k] === 'boolean') opts[k] = o[k];
+    if (o.ratio != null && isFinite(+o.ratio) && +o.ratio >= 0 && +o.ratio <= 1000) opts.ratio = Math.round(+o.ratio * 100) / 100;
+    if (typeof o.vpn === 'string' && o.vpn.length <= 200) opts.vpn = o.vpn;
+  }
   function setOpts(o) {
     if (!o || typeof o !== 'object') return;
-    for (const k of ['upLimit', 'limit']) if (isFinite(+o[k]) && +o[k] >= 0 && +o[k] <= 1e10) opts[k] = Math.floor(+o[k]);
-    if (typeof o.seed === 'boolean') { opts.seed = o.seed; if (!o.seed) for (const id of Array.from(runs.keys())) if (items.get(id) && items.get(id).status === 'done') stop(id); }
-    if (client) client.then(limits).catch(() => {});
-    save();
+    const key = () => [opts.port, opts.upnp, opts.dht, opts.encrypt].join(), was = key(); readOpts(o);
+    if (!opts.seed) for (const id of Array.from(runs.keys())) if (items.get(id) && items.get(id).status === 'done') stop(id);
+    if (client) { if (key() !== was) { crashes = 0; reconnect(); } else client.then((c) => { c.maxConns = opts.conns; limits(c); }).catch(() => {}); }
+    vpnCheck(); pump(); save();
   }
   const clearDone = () => { for (const [id, i] of items) if (i.status === 'done' && !runs.has(id)) act(id, 'remove'); };
   const target = (id) => { const i = items.get(id); return i ? (i.path && exists(i.path) ? { file: i.path } : { dir: i.root || i.dir }) : null; };
-  function stopAll() { for (const id of Array.from(runs.keys())) { const i = items.get(id); stop(id); if (i && i.status !== 'done') i.status = i.files.length && !i.pick.length ? 'choose' : 'paused'; } saveNow(); if (client) client.then((c) => c.destroy()).catch(() => {}); client = null; }
+  function stopAll() { for (const i of items.values()) i.auto = runs.has(i.id) || i.status === 'queued' || !!i.hold || !!i.reseed; for (const i of items.values()) if (i.status === 'queued') i.status = 'paused'; for (const id of Array.from(runs.keys())) { const i = items.get(id); stop(id); if (i && i.status !== 'done') i.status = i.files.length && !i.pick.length ? 'choose' : 'paused'; } saveNow(); if (client) client.then((c) => c.destroy()).catch(() => {}); client = null; }
 
-  load();
-  return { add, act, choose, list, setOpts, clearDone, target, stopAll, opts, has: (id) => items.has(id) };
+  load(); vpnCheck();
+  /* po uruchomieniu wraca to, co pracowało przy zamykaniu */
+  if (opts.auto) for (const i of items.values()) if (i.auto) { if (i.status === 'done') { if (opts.seed) { if (vpnDown) i.reseed = true; else start(i); } } else if (i.status === 'paused') { if (i.pick.length) begin(i); else if (!i.files.length && i.url) describe(i, i.url); } }
+  for (const i of items.values()) i.auto = false;
+  return { add, act, choose, list, setOpts, clearDone, target, stopAll, opts, speedNow, hadLimit: () => hadLimit, vpnCheck, has: (id) => items.has(id) };
 };

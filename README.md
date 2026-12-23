@@ -70,6 +70,7 @@ Menedżer pobierania z rodziny Paker.
 | Kolejka i limit jednoczesnych pobierań | ✔ | ✔ (system) |
 | Limit prędkości | ✔ | — |
 | Torrenty: linki magnet i pliki .torrent | ✔ | — |
+| Torrenty: limity, tryb wolny z harmonogramem, kolejka, proporcja udostępniania | ✔ | — |
 | Serwisy z logowaniem w oknie programu | ✔ | — |
 | Weryfikacja SHA-256 | ✔ | — |
 | Wiele adresów naraz | ✔ | ✔ |

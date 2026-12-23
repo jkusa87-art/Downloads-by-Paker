@@ -1,13 +1,14 @@
-## Downloader and Torrent by Paker 0.3.0
+# Pobieranie i Torrent by Paker 0.4.0
 
-- **Torrenty na Androidzie.** Wklej link magnet albo otwórz plik .torrent, wybierz pliki i pobieraj do folderu Pobrane. Linki magnet otworzysz też prosto z przeglądarki.
-- Pobieranie trwa po zamknięciu okna, a postęp widać w powiadomieniu, z którego można je wstrzymać.
-- W ustawieniach: torrenty tylko przez Wi‑Fi (włączone domyślnie), limit pobierania i wysyłania oraz udostępnianie po pobraniu (domyślnie wyłączone).
-- Torrenty wymagają Androida 9 lub nowszego. Na starszych telefonach program pobiera zwykłe adresy, tak jak dotąd.
-- Na Androidzie działa przycisk „Wklej ze schowka”.
+**Torrenty (komputer i Android):**
+- dowolne limity pobierania i wysyłania, w KB/s lub MB/s
+- tryb wolny: jeden przycisk albo harmonogram z godzinami i dniami
+- kolejka: ile torrentów pobierać naraz; po ponownym uruchomieniu wracają same
+- udostępnianie do wybranej proporcji lub przez wybrany czas, z licznikiem wysłanych danych
+- pobieranie po kolei, żeby film obejrzeć wcześniej
+- liczba połączeń, port, UPnP, DHT, szyfrowanie
+- na komputerze: torrenty stają, gdy zniknie wybrane połączenie, np. VPN
 
-- **Torrents on Android.** Paste a magnet link or open a .torrent file, choose the files and download them to the Downloads folder. Magnet links can also be opened straight from the browser.
-- Downloads continue after the window is closed; a notification shows the progress and lets you pause them.
-- In settings: torrents over Wi‑Fi only (on by default), download and upload limits, and sharing after the download (off by default).
-- Torrents need Android 9 or newer. On older phones the program downloads regular addresses as before.
-- The “Paste from clipboard” button now works on Android.
+**Serwisy:** przycisk „Wszystkie serwisy”, oryginalne ikony i strona serwisu na całą szerokość okna.
+
+**Torrents (computer and Android):** custom speed limits, slow mode with a schedule, queue, seeding limits, in-order download, connection settings; on the computer torrents stop when the chosen connection (e.g. VPN) drops. **Services:** an “All services” button, original icons and full-width pages.

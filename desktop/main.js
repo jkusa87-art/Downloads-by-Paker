@@ -7,6 +7,7 @@ const B = require('./app/core.js');
 const createEngine = require('./engine.js');
 const createTorrents = require('./torrent.js');
 const createServices = require('./serwisy.js');
+const { Icons } = require('./icons.js');
 const http = require('http');
 const https = require('https');
 const APP_URL = pathToFileURL(path.join(__dirname, 'app', 'index.html')).href;
@@ -95,7 +96,9 @@ else {
   });
 
   /* ===================== pobieranie ===================== */
-  let dlEngine = null, torrents = null, services = null;
+  let dlEngine = null, torrents = null, services = null, icons = null;
+  const SITES = { mega: 'https://mega.io/', chomikuj: 'https://chomikuj.pl/', dropbox: 'https://www.dropbox.com/', onedrive: 'https://onedrive.live.com/', mediafire: 'https://www.mediafire.com/', pcloud: 'https://www.pcloud.com/', wetransfer: 'https://wetransfer.com/', archive: 'https://archive.org/' };
+  const getIcons = () => { if (!icons) { const ses = session.fromPartition('ikony'); ses.setUserAgent(ses.getUserAgent().replace(/ (Electron|downloads-by-paker|Downloads by Paker)\/[\d.]+/gi, '')); icons = new Icons(path.join(app.getPath('userData'), 'ikony'), (u, o) => ses.fetch(u, o), () => { if (win && !win.isDestroyed()) win.webContents.send('svcState', { icons: true }); }, SITES); } return icons; };
   const getTorrents = () => torrents || (torrents = createTorrents({ core: B, fs, path, stateDir: path.join(app.getPath('userData'), 'torrenty'), getDir: () => getEngine().list().dir, loadLib: async () => (await import('webtorrent')).default }));
   const getServices = () => services || (services = createServices({ win, WebContentsView, session, shell, core: B, fs, path, getDir: () => getEngine().list().dir, onDone: (d) => getEngine().addDone(d), onState: (st) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', st); } }));
   const engineOf = (id) => (id[0] === 't' ? getTorrents() : id[0] === 'w' ? getServices() : getEngine());
@@ -107,11 +110,13 @@ else {
     dlEngine = createEngine({ core: B, fs, path, http, https, crypto, stateFile: path.join(app.getPath('userData'), 'downloads.json'), defaultDir: app.getPath('downloads') });
     return dlEngine;
   };
-  app.whenReady().then(() => { getEngine(); getTorrents().setOpts({ limit: getEngine().list().opts.limit }); takeArgs(process.argv); });
+  app.whenReady().then(() => { getEngine(); if (!getTorrents().hadLimit()) getTorrents().setOpts({ limit: getEngine().list().opts.limit }); speed(); setInterval(speed, 5000); takeArgs(process.argv); });
+  /* zwykłe pobierania i torrenty mają te same limity, także te z harmonogramu */
+  let sped = -1; const speed = (force) => { const n = getTorrents().speedNow().limit; if (n !== sped || force === true) { sped = n; getEngine().setOpts({ limit: n }); } };
   ipcMain.handle('dlList', (e) => {
     if (!trusted(e)) return null;
     const l = getEngine().list(); l.items = l.items.concat(getTorrents().list(), services ? services.list() : []);
-    Object.assign(l.opts, { upLimit: getTorrents().opts.upLimit, seed: getTorrents().opts.seed, magnet: app.isDefaultProtocolClient('magnet') }); return l;
+    Object.assign(l.opts, getTorrents().opts, { conns: l.opts.conns, torConns: getTorrents().opts.conns, slow: getTorrents().speedNow().slow, nets: Object.keys(require('os').networkInterfaces()), magnet: app.isDefaultProtocolClient('magnet') }); return l;
   });
   ipcMain.handle('dlTorrents', async (e) => {
     if (!trusted(e)) return [];
@@ -136,7 +141,8 @@ else {
     if (a === 'show') { const x = engineOf(id), t = x.target ? x.target(id) : null; if (!t) return false; if (t.file) shell.showItemInFolder(t.file); else shell.openPath(t.dir).catch(() => {}); return true; }
     return engineOf(id).act(id, a);
   });
-  ipcMain.handle('dlOpts', (e, o) => { if (!trusted(e)) return false; getEngine().setOpts(o); getTorrents().setOpts(o); return true; });
+  ipcMain.handle('dlOpts', (e, o) => { if (!trusted(e)) return false; if (!o || typeof o !== 'object') return false; const { limit, ...web } = o; getEngine().setOpts(web); const { conns, torConns, ...tor } = o; getTorrents().setOpts(torConns == null ? tor : { ...tor, conns: torConns }); speed(true); return true; });
+  ipcMain.handle('svcIcons', (e) => { if (!trusted(e)) return {}; getIcons().refresh(); return getIcons().list(); });
   ipcMain.handle('dlClear', (e) => { if (!trusted(e)) return false; getEngine().clearDone(); getTorrents().clearDone(); return true; });
   ipcMain.handle('dlPickDir', async (e) => {
     if (!trusted(e)) return false;

@@ -75,7 +75,7 @@ class TorrentsTest {
 
     @Test fun wznowieniePoPonownymStarcieIAnulowanie() {
         File(out, "Paczka").mkdirs(); File(out, "Paczka/moje.txt").writeText("nie ruszać")
-        val e = engine(); slow(600_000)
+        val e = engine(); slow(600_000); e.setOpts("{\"auto\":false}")
         val id = e.addMagnet(magnet).getString("id"); e.await(id, "choose"); e.choose(id, listOf(0, 1))
         wait("początek") { e.item(id)!!.getLong("got").takeIf { it > 400_000 } }
         e.close()
@@ -101,6 +101,21 @@ class TorrentsTest {
         assertEquals(listOf("http://127.0.0.1:9/announce"), t.trackers)
         val e = engine(); val id = e.addMagnet(magnet + "&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce").getString("id"); e.await(id, "choose"); e.close()
         assertEquals(listOf("http://127.0.0.1:9/announce"), Torrents.parse(File(root, "stan/torrents/$id.torrent").readBytes()).trackers)
+    }
+
+    @Test fun ustawienia() {
+        val e = engine(); slow(600_000)
+        e.setOpts("{\"torActive\":2,\"ratio\":1.5,\"torConns\":9999,\"port\":-4,\"altOn\":true,\"altLimit\":0,\"inOrder\":true,\"encrypt\":false}")
+        assertEquals(2, e.opts().getInt("torActive")); assertEquals(500, e.opts().getInt("torConns")); assertEquals(0, e.opts().getInt("port")); assertTrue(e.opts().getBoolean("slow"))
+        // harmonogram przez północ: poniedziałek 22:00–6:00 obejmuje wtorek rano, ale nie poniedziałek rano
+        e.setOpts("{\"altOn\":false,\"sched\":true,\"schedFrom\":1320,\"schedTo\":360,\"schedDays\":1}")
+        fun at(d: Int, h: Int) = java.util.GregorianCalendar(2024, 0, d, h, 0) // 1.01.2024 to poniedziałek
+        assertTrue(e.slow(at(1, 23))); assertTrue(e.slow(at(2, 5))); assertFalse(e.slow(at(1, 5))); assertFalse(e.slow(at(2, 7))); assertFalse(e.slow(at(2, 23)))
+        // po ponownym uruchomieniu torrent wraca sam
+        val id = e.addMagnet(magnet).getString("id"); e.await(id, "choose"); e.choose(id, listOf(0, 1))
+        wait("początek") { e.item(id)!!.getLong("got").takeIf { it > 300_000 } }
+        e.close(); slow(0)
+        val g = engine(); g.await(id, "done"); assertEquals(1.5, g.opts().getDouble("ratio"), 0.0); g.close()
     }
 
     @Test fun plikTorrent() {

@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Downloads by Paker"
 !define EXE "Downloads by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.3.0"
+  !define VERSION "0.4.0"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"

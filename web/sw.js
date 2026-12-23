@@ -1,5 +1,5 @@
 if ('serviceWorker' in navigator && window.isSecureContext && !window.PakerAndroid && !window.paker) navigator.serviceWorker.register('sw.js').catch(() => {});
-const C = 'paker-downloads-v4', F = ['./', "app.js", "core.js", "i18n.js", "index.html", "paker-ads.js", "paker-theme.js", "register-sw.js", "style.css", "icon.png", 'manifest.webmanifest'];
+const C = 'paker-downloads-v5', F = ['./', "app.js", "core.js", "i18n.js", "index.html", "paker-ads.js", "paker-theme.js", "register-sw.js", "style.css", "icon.png", 'manifest.webmanifest'];
 const urls = new Set(F.map(f => new URL(f, self.registration.scope).href));
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => /^paker-downloads-v\d+$/.test(k) && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));

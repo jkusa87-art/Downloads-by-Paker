@@ -49,6 +49,7 @@ jobs:
           npm install
           npm run dist -- --publish never
           node ../tests/torrent.cjs
+          node ../tests/ikony.cjs
           xvfb-run -a ./dist/linux-unpacked/downloads-by-paker --no-sandbox --proba-torrentow
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: desktop/dist/Downloads-Linux.AppImage, if-no-files-found: error }

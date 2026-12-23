@@ -106,5 +106,12 @@
     return m ? { s: +m[1], e: +m[2], total: m[3] === '*' ? 0 : +m[3] } : null;
   }
 
-  return { parseUrl, parseList, isMagnet, magnetHash, magnetName, safeName, fileNameFrom, uniqueName, fmtBytes, fmtSpeed, fmtEta, percent, planSegments, segDone, segGot, parseSha256, parseContentRange };
+  /* limity obowiązujące teraz: zwykłe albo wolniejsze (włączone ręcznie lub z harmonogramu); dni: bit 0 = poniedziałek */
+  function speedNow(o, now) {
+    const min = now.getHours() * 60 + now.getMinutes(), day = (now.getDay() + 6) % 7, on = (d) => !!(o.schedDays & (1 << ((d + 7) % 7)));
+    const inside = o.schedFrom === o.schedTo ? on(day) : o.schedFrom < o.schedTo ? on(day) && min >= o.schedFrom && min < o.schedTo : (on(day) && min >= o.schedFrom) || (on(day - 1) && min < o.schedTo);
+    const slow = !!(o.altOn || (o.sched && inside));
+    return { slow, limit: slow ? o.altLimit : o.limit, up: slow ? o.altUp : o.upLimit };
+  }
+  return { speedNow, parseUrl, parseList, isMagnet, magnetHash, magnetName, safeName, fileNameFrom, uniqueName, fmtBytes, fmtSpeed, fmtEta, percent, planSegments, segDone, segGot, parseSha256, parseContentRange };
 });

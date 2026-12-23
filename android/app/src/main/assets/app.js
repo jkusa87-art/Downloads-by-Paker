@@ -17,7 +17,6 @@
   document.title = NAME;
   if (android && window.PakerAndroid.setLang) window.PakerAndroid.setLang(LANG);
 
-  const LIMITS = [[0, 'Bez limitu'], [262144, '256 KB/s'], [1048576, '1 MB/s'], [5242880, '5 MB/s'], [20971520, '20 MB/s']];
   const ERRS = { badurl: 'Nieprawidłowy adres', redirect: 'Błędne lub zbyt liczne przekierowania', downgrade: 'Przekierowanie z https na http zablokowane', timeout: 'Przekroczono czas oczekiwania', disk: 'Błąd zapisu na dysku', short: 'Serwer przerwał transfer', badresp: 'Nieoczekiwana odpowiedź serwera', sha: 'Suma SHA-256 się nie zgadza – plik odrzucony', net: 'Błąd sieci', badtorrent: 'Nieprawidłowy plik lub link torrent', torrentlib: 'Nie udało się uruchomić obsługi torrentów' };
   const STATUS = { queued: 'W kolejce', probing: 'Sprawdzanie…', downloading: 'Pobieranie', paused: 'Wstrzymane', verifying: 'Sprawdzanie sumy…', done: 'Gotowe', error: 'Błąd', choose: 'Wybierz pliki' };
   const errText = (c) => { const m = /^http(\d{3})$/.exec(c || ''); return m ? T('Serwer zwrócił błąd {code}', { code: m[1] }) : T(ERRS[c] || 'Błąd sieci'); };
@@ -30,8 +29,8 @@
   const torrents = desktop || (android && !!(JSON.parse(window.PakerAndroid.dlList()) || {}).torrents);
 
   /* serwisy z logowaniem; adres można też wpisać samemu */
-  const SERVICES = [['MEGA', 'https://mega.io/login', '#d9272e'], ['Chomikuj', 'https://chomikuj.pl/', '#2f7d32'], ['Dropbox', 'https://www.dropbox.com/login', '#0061ff'], ['OneDrive', 'https://onedrive.live.com/login/', '#0a5cb8'], ['MediaFire', 'https://www.mediafire.com/login/', '#1c6fd1'], ['pCloud', 'https://my.pcloud.com/', '#0e8c9b'], ['WeTransfer', 'https://wetransfer.com/', '#4a4fd9'], ['Internet Archive', 'https://archive.org/', '#555b66']];
-  const IC = { back: '<path d="M15 5l-7 7 7 7"/>', reload: '<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', out: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>' };
+  const SERVICES = [['mega', 'MEGA', 'https://mega.io/login', '#d9272e'], ['chomikuj', 'Chomikuj', 'https://chomikuj.pl/', '#2f7d32'], ['dropbox', 'Dropbox', 'https://www.dropbox.com/login', '#0061ff'], ['onedrive', 'OneDrive', 'https://onedrive.live.com/login/', '#0a5cb8'], ['mediafire', 'MediaFire', 'https://www.mediafire.com/login/', '#1c6fd1'], ['pcloud', 'pCloud', 'https://my.pcloud.com/', '#0e8c9b'], ['wetransfer', 'WeTransfer', 'https://wetransfer.com/', '#4a4fd9'], ['archive', 'Internet Archive', 'https://archive.org/', '#555b66']];
+  const IC = { prev: '<path d="M20 12H5M11 6l-6 6 6 6"/>', back: '<path d="M15 5l-7 7 7 7"/>', reload: '<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', out: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>' };
   const svg = (k) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 
   $('#app').innerHTML = `
@@ -52,21 +51,22 @@
     ${desktop ? `<details class="more"><summary>${T('Suma SHA-256 (opcjonalnie, dla jednego pliku)')}</summary><input type="text" id="uSha" spellcheck="false" autocomplete="off" aria-label="SHA-256"></details>` : ''}
     <div class="lhead"${supported ? '' : ' hidden'}>
       <span class="chips" role="tablist"><button class="chip on" data-f="all">${T('Wszystkie')}</button><button class="chip" data-f="active">${T('W toku')}</button><button class="chip" data-f="done">${T('Gotowe')}</button></span>
-      <span class="note" id="dSum"></span><span class="sp"></span>
+      <span class="note" id="dSum"></span><span class="sp"></span>${torrents ? `<button class="btn sm" id="bSlow" aria-pressed="false" title="${T('Wolniejsze pobieranie i wysyłanie, żeby internet działał płynnie')}">🐢 ${T('Tryb wolny')}</button>` : ''}
       <button class="btn sm" id="bOpenDir">${T(android ? 'Otwórz folder Pobrane' : 'Otwórz folder')}</button><button class="btn sm" id="bClear">${T('Wyczyść gotowe')}</button></div>
     <div class="lbox"${supported ? '' : ' hidden'}><div id="dlist" aria-live="off"></div>
       <div class="hint" id="dEmpty"><img src="icon.png" alt="" width="84" height="84"><b>${T('Lista jest pusta')}</b><span>${desktop ? T('Wklej adres u góry albo przeciągnij tu plik .torrent.') : torrents ? T('Wklej adres u góry albo otwórz plik .torrent.') : T('Brak pobierań. Dodaj adres powyżej.')}</span></div></div>
   </div>
   ${desktop ? `<div class="wrap" id="pgSvc" hidden>
     <div id="svcHome"><p class="lead">${T('Wybierz serwis i zaloguj się na jego stronie. Plik, który tam pobierzesz, trafi na listę w tym programie. Wysyłasz pliki tak samo jak w przeglądarce.')}</p>
-      <div class="tiles">${SERVICES.map((x) => `<button class="tile" data-u="${x[1]}"><i style="background:${x[2]}">${x[0][0]}</i><b>${x[0]}</b></button>`).join('')}</div>
+      <div class="tiles">${SERVICES.map((x) => `<button class="tile" data-u="${x[2]}" data-s="${x[0]}"><i style="background:${x[3]}">${x[1][0]}</i><b>${x[1]}</b></button>`).join('')}</div>
       <form class="addbar" id="svcForm"><input type="text" id="svcUrl" spellcheck="false" autocomplete="off" placeholder="${T('Inny serwis: wpisz adres strony')}" aria-label="${T('Inny serwis: wpisz adres strony')}"><button class="btn">${T('Otwórz')}</button></form>
       <p class="note">${T('Hasło wpisujesz tylko na stronie serwisu. Program go nie widzi i nie zapisuje; zapamiętane zostaje samo zalogowanie. Obowiązują limity i regulamin serwisu.')}</p></div>
-    <div id="svcView" hidden><div class="svcbar"><button class="btn ico" data-n="back" title="${T('Wstecz')}" aria-label="${T('Wstecz')}">${svg('back')}</button><button class="btn ico" data-n="reload" title="${T('Odśwież')}" aria-label="${T('Odśwież')}">${svg('reload')}</button>
-      <span class="addr" id="svcAddr"></span><button class="btn ico" data-n="browser" title="${T('Otwórz w przeglądarce')}" aria-label="${T('Otwórz w przeglądarce')}">${svg('out')}</button><button class="btn" data-n="close">${T('Lista serwisów')}</button></div><div id="svcArea"><span class="note">${T('Wczytywanie strony…')}</span></div></div>
+    <div id="svcView" hidden><div class="svcbar"><button class="btn all" data-n="close">${svg('back')} ${T('Wszystkie serwisy')}</button><button class="btn ico" data-n="back" title="${T('Wstecz')}" aria-label="${T('Wstecz')}">${svg('prev')}</button><button class="btn ico" data-n="reload" title="${T('Odśwież')}" aria-label="${T('Odśwież')}">${svg('reload')}</button>
+      <span class="addr" id="svcAddr"></span><button class="btn ico" data-n="browser" title="${T('Otwórz w przeglądarce')}" aria-label="${T('Otwórz w przeglądarce')}">${svg('out')}</button></div><div id="svcArea"><span class="note">${T('Wczytywanie strony…')}</span></div></div>
   </div>` : ''}
   ${supported ? '' : `<div class="foot">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div>`}`;
 
+  const setOpts = async (o) => { if (desktop) await window.paker.dlOpts(o); else window.PakerAndroid.dlOpts(JSON.stringify(o)); await refresh(); };
   let toastTimer = 0;
   function toast(msg) {
     let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
@@ -119,13 +119,14 @@
         r.acts.onclick = (e) => { const bt = e.target.closest('button'); if (bt) doAct(i.id, bt.dataset.a); };
       }
       r.nm.textContent = i.name; r.nm.title = i.url;
-      r.st.textContent = i.status === 'error' ? errText(i.error) : i.wait ? T(navigator.onLine !== false && (state.opts || {}).wifiOnly ? 'Czeka na Wi‑Fi' : 'Czeka na internet') : i.seeding ? T('Udostępnianie') : i.kind === 'torrent' && i.status === 'probing' ? T('Szukanie źródeł…') : T(STATUS[i.status] || 'Błąd');
+      r.st.textContent = i.status === 'error' ? errText(i.error) : i.wait === 'vpn' ? T('Czeka na połączenie VPN') : i.wait ? T(navigator.onLine !== false && (state.opts || {}).wifiOnly ? 'Czeka na Wi‑Fi' : 'Czeka na internet') : i.seeding ? T('Udostępnianie') : i.kind === 'torrent' && i.status === 'probing' ? T('Szukanie źródeł…') : T(STATUS[i.status] || 'Błąd');
       r.el.className = 'dl ' + i.status;
       const pct = D.percent(i.got, i.size);
       r.bar.style.width = (i.status === 'done' ? 100 : pct) + '%';
       r.el.querySelector(".pbar").classList.toggle('ind', live(i.status) && !(i.size > 0));
       const parts = [i.size > 0 ? D.fmtBytes(i.got) + ' / ' + D.fmtBytes(i.size) + (i.status === 'done' ? '' : ' (' + pct.toFixed(1) + '%)') : D.fmtBytes(i.got)];
       if (i.status === 'downloading') { parts.push(D.fmtSpeed(i.speed)); if (i.size > 0) parts.push(D.fmtEta(i.size - i.got, i.speed)); if (i.conns > 1) parts.push('×' + i.conns); }
+      if (i.kind === 'torrent' && i.sent > 0 && i.size > 0) parts.push(T('Wysłano: {n}', { n: D.fmtBytes(i.sent) }) + ' (' + (i.sent / i.size).toFixed(2) + ')');
       if (i.kind === 'torrent' && (live(i.status) || i.seeding)) { parts.push(T('Źródła: {n}', { n: i.peers || 0 })); if (i.up > 0) parts.push('↑ ' + D.fmtSpeed(i.up)); }
       r.meta.textContent = parts.join(' · ');
       const sig = actions(i).map((a) => a[0]).join(',');
@@ -135,6 +136,7 @@
     }
     $('#dEmpty').hidden = list.length > 0;
     const act = state.items.filter((i) => live(i.status)), sp = act.reduce((a, i) => a + (i.speed || 0), 0);
+    if ($('#bSlow')) { const o = state.opts || {}; $('#bSlow').classList.toggle('on', !!o.slow); $('#bSlow').setAttribute('aria-pressed', String(!!o.slow)); }
     $('#dSum').textContent = act.length ? T('Pobieranie') + ': ' + act.length + ' · ' + D.fmtSpeed(sp) : '';
     for (const i of state.items) if (i.status === 'choose' && !seenChoose.has(i.id) && !$('#dlg')) { seenChoose.add(i.id); chooseFiles(i); break; }
   }
@@ -223,9 +225,12 @@
     });
 
     /* zakładki i okno serwisu; strona serwisu leży nad programem, więc chowamy ją pod ustawieniami i oknami */
-    const showTab = (n) => { for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; place(); };
-    for (const b of document.querySelectorAll('.mtab')) b.onclick = () => showTab(b.dataset.tab);
-    let opened = false;
+    const showTab = (n) => { if (n === 'svc') icons(); for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; place(); };
+    let opened = false, canBack = false;
+    const home = () => { opened = false; $('#svcHome').hidden = false; $('#svcView').hidden = true; window.paker.svcNav('close'); };
+    /* drugie kliknięcie w „Serwisy” też wraca do listy */
+    for (const b of document.querySelectorAll('.mtab')) b.onclick = () => { if (b.dataset.tab === 'svc' && opened && !$('#pgSvc').hidden) home(); showTab(b.dataset.tab); };
+    const icons = async () => { let l = {}; try { l = await window.paker.svcIcons(); } catch (e) { /* zostają litery */ } for (const [id, u] of Object.entries(l)) { const i = $(`.tile[data-s="${id}"] i`); if (i && i.dataset.v !== u) { i.dataset.v = u; i.className = 'real'; const m = new Image(); m.src = u; m.alt = ''; i.replaceChildren(m); } } };
     place = () => {
       const a = $('#svcArea'), show = opened && !$('#pgSvc').hidden && !$('#paker-set') && !$('#dlg'), r = show ? a.getBoundingClientRect() : null;
       window.paker.svcPlace(r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null);
@@ -236,50 +241,61 @@
     };
     for (const b of document.querySelectorAll('.tile')) b.onclick = () => go(b.dataset.u);
     $('#svcForm').onsubmit = (e) => { e.preventDefault(); const v = $('#svcUrl').value.trim(); if (v) go(v); };
-    $('.svcbar').onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b) return; if (b.dataset.n === 'close') { opened = false; $('#svcHome').hidden = false; $('#svcView').hidden = true; } window.paker.svcNav(b.dataset.n); };
+    $('.svcbar').onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b) return; if (b.dataset.n === 'close' || (b.dataset.n === 'back' && !canBack)) home(); else window.paker.svcNav(b.dataset.n); };
     window.paker.onSvc((st) => {
+      if (st.icons) { icons(); return; }
       if (st.download) { toast(T('Pobieranie') + ': ' + st.download); showTab('list'); refresh(); return; }
       if (st.failed) { toast(T('Nie udało się otworzyć strony')); return; }
       try { $('#svcAddr').textContent = new URL(st.url).hostname + (st.title ? ' – ' + st.title : ''); } catch (e) { /* strona się wczytuje */ }
-      $('[data-n=back]').disabled = !st.back;
+      canBack = !!st.back;
     });
     window.addEventListener('resize', place); new ResizeObserver(place).observe($('#svcArea')); new MutationObserver(place).observe(document.body, { childList: true });
     if (/^#serwisy/.test(location.hash)) showTab('svc');
 
-    /* ustawienia programu pod wspólną ikoną zębatki */
-    window.PakerProgramSettings = { mount(host) {
-      const o = state.opts || {}, sel = (id, list, v) => `<select id="${id}">${list.map((l) => `<option value="${l[0]}"${String(l[0]) === String(v) ? ' selected' : ''}>${l[0] || !l[1].startsWith('Bez') ? l[1] : T(l[1])}</option>`).join('')}</select>`;
-      host.innerHTML = `<div class="set"><div class="fld"><label>${T('Folder docelowy')}</label><div class="row"><code id="uDir" class="dir">${esc(state.dir || '')}</code><button class="btn sm" id="bDir">${T('Zmień…')}</button></div></div>
-        <div class="two"><div class="fld"><label for="uConns">${T('Połączenia na plik')}</label>${sel('uConns', [1, 2, 4, 8].map((n) => [n, String(n)]), o.conns)}</div>
-        <div class="fld"><label for="uAct">${T('Jednocześnie pobieranych plików')}</label>${sel('uAct', [1, 2, 3, 5].map((n) => [n, String(n)]), o.active)}</div>
-        <div class="fld"><label for="uLim">${T('Limit prędkości')}</label>${sel('uLim', LIMITS, o.limit)}</div>
-        <div class="fld"><label for="uUp">${T('Torrenty: limit wysyłania')}</label>${sel('uUp', [[65536, '64 KB/s']].concat(LIMITS), o.upLimit)}</div></div>
-        <label class="chk"><input type="checkbox" id="uSeed"${o.seed ? ' checked' : ''}> ${T('Po pobraniu torrenta dalej go udostępniaj')}</label>
-        <label class="chk"><input type="checkbox" id="uMag"${o.magnet ? ' checked' : ''}> ${T('Otwieraj linki magnet w tym programie')}</label>
-        <div class="row"><button class="btn sm" id="bOut">${T('Wyloguj ze wszystkich serwisów')}</button></div>
-        <div class="note">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div></div>`;
-      const q = (id) => $('#' + id, host);
-      q('bDir').onclick = async () => { await window.paker.dlPickDir(); await refresh(); q('uDir').textContent = state.dir; };
-      const opt = () => window.paker.dlOpts({ conns: +q('uConns').value, active: +q('uAct').value, limit: +q('uLim').value, upLimit: +q('uUp').value, seed: q('uSeed').checked }).then(refresh);
-      for (const id of ['uConns', 'uAct', 'uLim', 'uUp', 'uSeed']) q(id).onchange = opt;
-      q('uMag').onchange = (e) => window.paker.dlMagnet(e.target.checked).then(refresh);
-      q('bOut').onclick = async () => { await window.paker.svcLogout(); opened = false; $('#svcHome').hidden = false; $('#svcView').hidden = true; toast(T('Wylogowano')); };
-    } };
+    window.PakerProgramSettings = { mount: settings };
+    window.pakerSvcHome = home;
   }
+
+  /* ustawienia programu pod wspólną ikoną zębatki: te same na komputerze i telefonie */
+  function settings(host) {
+    const o = state.opts || {}, chk = (k, t) => `<label class="chk"><input type="checkbox" data-o="${k}"${o[k] ? ' checked' : ''}> <span>${T(t)}</span></label>`;
+    const num = (k, t, min, max, step) => `<div class="fld"><label>${T(t)}<input type="number" inputmode="decimal" data-o="${k}" min="${min}" max="${max}" step="${step || 1}" value="${o[k] == null ? '' : o[k]}"></label></div>`;
+    /* prędkość: liczba i jednostka, 0 = bez limitu */
+    const spd = (k, t) => { const v = +o[k] || 0, mb = v >= 1048576 && v % 104858 < 11, n = mb ? Math.round(v / 104857.6) / 10 : Math.round(v / 1024); return `<div class="fld"><label>${T(t)}</label><div class="spd"><input type="number" inputmode="decimal" min="0" step="any" data-spd="${k}" value="${n}" aria-label="${T(t)}"><select data-unit="${k}" aria-label="${T(t)}"><option value="1024"${mb ? '' : ' selected'}>KB/s</option><option value="1048576"${mb ? ' selected' : ''}>MB/s</option></select></div></div>`; };
+    const time = (k, t) => `<div class="fld"><label>${T(t)}<input type="time" data-time="${k}" value="${String(Math.floor(o[k] / 60)).padStart(2, '0')}:${String(o[k] % 60).padStart(2, '0')}"></label></div>`;
+    const dn = (n) => new Intl.DateTimeFormat(LANG, { weekday: 'short' }).format(new Date(2024, 0, 1 + n)); // 1.01.2024 to poniedziałek
+    const sel = (k, t, list) => `<div class="fld"><label>${T(t)}<select data-o="${k}">${list.map((n) => `<option value="${n}"${+o[k] === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
+    const sec = (t, html, open) => `<details class="sec"${open ? ' open' : ''}><summary>${T(t)}</summary>${html}</details>`;
+    host.innerHTML = `<div class="set">
+      ${desktop ? `<div class="fld"><label>${T('Folder docelowy')}</label><div class="row"><code id="uDir" class="dir">${esc(state.dir || '')}</code><button class="btn sm" id="bDir">${T('Zmień…')}</button></div></div>` : ''}
+      ${sec('Prędkość', `<div class="two">${spd('limit', desktop ? 'Pobieranie' : 'Torrenty: limit pobierania')}${spd('upLimit', 'Wysyłanie')}</div><p class="note">${T('0 = bez limitu. Najlepiej ustaw około 80% prędkości swojego łącza.')}</p>`, true)}
+      ${sec('Tryb wolny i harmonogram', `<div class="two">${spd('altLimit', 'Pobieranie')}${spd('altUp', 'Wysyłanie')}</div>${chk('sched', 'Włączaj tryb wolny o wybranych godzinach')}<div class="two">${time('schedFrom', 'Od')}${time('schedTo', 'Do')}</div><div class="days">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<label><input type="checkbox" data-day="${n}"${o.schedDays & (1 << n) ? ' checked' : ''}><span>${esc(dn(n))}</span></label>`).join('')}</div>`)}
+      ${sec('Kolejka', `<div class="two">${desktop ? sel('active', 'Jednocześnie pobieranych plików', [1, 2, 3, 5]) + sel('conns', 'Połączenia na plik', [1, 2, 4, 8]) : ''}${num('torActive', 'Jednocześnie pobieranych torrentów', 1, 50)}</div>${chk('auto', 'Po uruchomieniu programu wznawiaj torrenty')}${chk('inOrder', 'Pobieraj po kolei, od początku pliku (film obejrzysz wcześniej)')}`)}
+      ${sec('Udostępnianie', `${chk('seed', 'Po pobraniu torrenta dalej go udostępniaj')}<div class="two">${num('ratio', 'Zakończ, gdy wyślesz tyle razy więcej niż pobrano', 0, 1000, 0.1)}${num('seedMin', 'Zakończ po tylu minutach', 0, 1000000)}</div><p class="note">${T('0 = bez limitu. Kończy to, co nastąpi wcześniej.')}</p>`)}
+      ${sec('Połączenia i prywatność', `${desktop ? `<div class="fld"><label>${T('Torrenty działają tylko, gdy jest połączenie (np. VPN)')}<select data-o="vpn"><option value="">${T('Każde połączenie')}</option>${Array.from(new Set((o.nets || []).concat(o.vpn || []))).filter(Boolean).map((n) => `<option${n === o.vpn ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div><p class="note">${T('Gdy wybrane połączenie zniknie, torrenty staną. Wybór nie kieruje ruchu przez VPN: to robi program VPN.')}</p>` : chk('wifiOnly', 'Torrenty tylko przez Wi‑Fi')}
+        <div class="two">${num('torConns', 'Najwięcej połączeń', 10, 500)}${num('port', 'Port (0 = dowolny)', 0, 65535)}</div>
+        ${chk('upnp', 'Otwieraj port w routerze sam (UPnP, NAT-PMP)')}${chk('dht', 'Szukaj źródeł także poza trackerami (DHT, PEX)')}${chk('encrypt', 'Szyfruj połączenia, gdy druga strona to potrafi')}`)}
+      ${desktop ? `<label class="chk"><input type="checkbox" id="uMag"${o.magnet ? ' checked' : ''}> ${T('Otwieraj linki magnet w tym programie')}</label>
+      <div class="row"><button class="btn sm" id="bOut">${T('Wyloguj ze wszystkich serwisów')}</button></div>` : ''}
+      <div class="note">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div></div>`;
+    host.querySelector('.set').addEventListener('change', (e) => {
+      const el = e.target, d = el.dataset;
+      if (d.spd || d.unit) { const k = d.spd || d.unit, v = parseFloat($(`[data-spd=${k}]`, host).value); setOpts({ [k]: v > 0 ? Math.round(v * +$(`[data-unit=${k}]`, host).value) : 0 }); }
+      else if (d.time) { const m = /^(\d\d):(\d\d)/.exec(el.value); if (m) setOpts({ [d.time]: +m[1] * 60 + +m[2] }); }
+      else if (d.day) setOpts({ schedDays: Array.from(host.querySelectorAll('[data-day]')).reduce((a, x) => a | (x.checked ? 1 << +x.dataset.day : 0), 0) });
+      else if (d.o) { if (el.type === 'number') { const v = Math.min(+el.max, Math.max(+el.min, parseFloat(el.value) || 0)); el.value = v; setOpts({ [d.o]: v }); } else setOpts({ [d.o]: el.type === 'checkbox' ? el.checked : d.o === 'vpn' ? el.value : +el.value }); }
+    });
+    if (!desktop) return;
+    $('#bDir', host).onclick = async () => { await window.paker.dlPickDir(); await refresh(); $('#uDir', host).textContent = state.dir; };
+    $('#uMag', host).onchange = (e) => window.paker.dlMagnet(e.target.checked).then(refresh);
+    $('#bOut', host).onclick = async () => { await window.paker.svcLogout(); window.pakerSvcHome(); toast(T('Wylogowano')); };
+  }
+  if ($('#bSlow')) $('#bSlow').onclick = async () => { await setOpts({ altOn: !(state.opts || {}).altOn }); if ((state.opts || {}).slow && !(state.opts || {}).altOn) toast(T('Tryb wolny działa teraz z harmonogramu')); };
 
   if (android && torrents) {
     $('#bTor').onclick = () => window.PakerAndroid.pickTorrent();
     window.pakerTorrent = (res) => added(res || []); // plik .torrent albo link magnet z innego programu
-    window.PakerProgramSettings = { mount(host) {
-      const o = state.opts || {}, sel = (id, list, v) => `<select id="${id}">${list.map((l) => `<option value="${l[0]}"${String(l[0]) === String(v) ? ' selected' : ''}>${l[0] ? l[1] : T(l[1])}</option>`).join('')}</select>`;
-      host.innerHTML = `<div class="set"><label class="chk"><input type="checkbox" id="uWifi"${o.wifiOnly ? ' checked' : ''}> ${T('Torrenty tylko przez Wi‑Fi')}</label>
-        <div class="two"><div class="fld"><label for="uLim">${T('Torrenty: limit pobierania')}</label>${sel('uLim', LIMITS, o.limit)}</div>
-        <div class="fld"><label for="uUp">${T('Torrenty: limit wysyłania')}</label>${sel('uUp', [[65536, '64 KB/s']].concat(LIMITS), o.upLimit)}</div></div>
-        <label class="chk"><input type="checkbox" id="uSeed"${o.seed ? ' checked' : ''}> ${T('Po pobraniu torrenta dalej go udostępniaj')}</label>
-        <div class="note">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div></div>`;
-      const q = (id) => $('#' + id, host);
-      for (const id of ['uWifi', 'uLim', 'uUp', 'uSeed']) q(id).onchange = () => { window.PakerAndroid.dlOpts(JSON.stringify({ wifiOnly: q('uWifi').checked, limit: +q('uLim').value, upLimit: +q('uUp').value, seed: q('uSeed').checked })); refresh(); };
-    } };
+    window.PakerProgramSettings = { mount: settings };
   }
   /* „wstecz” na telefonie zamyka najpierw okno wyboru plików */
   if (android) window.pakerBack = () => { const d = $('#dlg'); if (!d) return false; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true; };

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('paker', {
   svcOpen: (u) => ipcRenderer.invoke('svcOpen', u),
   svcPlace: (b) => ipcRenderer.send('svcPlace', b),
   svcNav: (a) => ipcRenderer.invoke('svcNav', a),
+  svcIcons: () => ipcRenderer.invoke('svcIcons'),
   svcLogout: () => ipcRenderer.invoke('svcLogout'),
   onSvc: (cb) => { ipcRenderer.on('svcState', (e, s) => cb(s)); },
 });
