@@ -108,7 +108,7 @@ else {
   let dlEngine = null, torrents = null, services = null, icons = null, preview = null, feeds = null;
   /* ustawienia samego programu na komputerze: porządek w folderach, folder obserwowany, skanowanie */
   const progFile = path.join(app.getPath('userData'), 'program.json');
-  const prog = { sort: false, watch: '', scan: true, lang: '', scans: {} };
+  const prog = { sort: false, watch: '', scan: true, lang: '', scans: {}, noTor: false };
   try { const p = JSON.parse(fs.readFileSync(progFile, 'utf8')); for (const k of Object.keys(prog)) if (typeof p[k] === typeof prog[k] && p[k] !== null) prog[k] = p[k]; } catch (err) { /* pierwsze uruchomienie */ }
   const saveProg = () => { try { fs.writeFileSync(progFile + '.tmp', JSON.stringify(prog)); fs.renameSync(progFile + '.tmp', progFile); } catch (err) { /* następnym razem */ } };
   const tell = (st) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', st); };
@@ -120,6 +120,8 @@ else {
   engineDir = { get: () => getEngine().list().dir, set: (d) => getEngine().setDir(d || saveDir.standard()) };
   const getServices = () => services || (services = createServices({ win, WebContentsView, session, shell, core: B, fs, path, getDir: (name) => placeFor(getEngine().list().dir, B.kindOf(name)), onDone: (d) => getEngine().addDone(d), onState: (st) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', st); } }));
   const engineOf = (id) => (id[0] === 't' ? getTorrents() : id[0] === 'w' ? getServices() : getEngine());
+  const assoc = require('./kojarzenie.js')({ exe: process.execPath, openSettings: () => shell.openExternal('ms-settings:defaultapps').catch(() => {}) });
+  if (app.isPackaged) assoc.start(prog.noTor).catch(() => {});
   /* „Otwórz za pomocą” na pliku .torrent i kliknięty link magnet */
   function addTorrentFile(p) { try { const st = fs.statSync(p); if (!st.isFile() || st.size > 32 * 1024 * 1024) return { ok: false, error: 'badtorrent' }; return getTorrents().add(fs.readFileSync(p)); } catch (err) { return { ok: false, error: 'badtorrent' }; } }
   function takeArgs(argv) { for (const a of (argv || []).slice(1, 20)) { if (B.isMagnet(a)) getTorrents().add(a); else if (/\.torrent$/i.test(a) && path.isAbsolute(a)) addTorrentFile(a); } }
@@ -187,7 +189,7 @@ else {
   ipcMain.handle('dlList', (e) => {
     if (!trusted(e)) return null;
     const l = getEngine().list(); l.items = l.items.concat(getTorrents().list(), services ? services.list() : []); for (const i of l.items) if (i.status === 'done') i.scan = prog.scans[i.id + ':' + i.finished];
-    Object.assign(l.opts, getTorrents().opts, { conns: l.opts.conns, torConns: getTorrents().opts.conns, slow: getTorrents().speedNow().slow, nets: Object.entries(os.networkInterfaces()).filter(([n, l]) => l.some((a) => !a.internal)).map(([n]) => n), magnet: app.isDefaultProtocolClient('magnet'), sort: prog.sort, watch: prog.watch, scan: prog.scan, canScan: process.platform === 'win32', canPower: ['win32', 'linux'].includes(process.platform), after: after.get() }); return l;
+    Object.assign(l.opts, getTorrents().opts, { conns: l.opts.conns, torConns: getTorrents().opts.conns, slow: getTorrents().speedNow().slow, nets: Object.entries(os.networkInterfaces()).filter(([n, l]) => l.some((a) => !a.internal)).map(([n]) => n), magnet: app.isDefaultProtocolClient('magnet'), torFile: process.platform === 'win32' ? assoc.on : null, sort: prog.sort, watch: prog.watch, scan: prog.scan, canScan: process.platform === 'win32', canPower: ['win32', 'linux'].includes(process.platform), after: after.get() }); return l;
   });
   ipcMain.handle('dlTorrents', async (e) => {
     if (!trusted(e)) return [];
@@ -221,6 +223,7 @@ else {
   app.whenReady().then(() => phone.start());
   ipcMain.handle('phone', (e, a, x) => { if (!trusted(e)) return null; if (a === 'set') return phone.set(x === true); if (a === 'pair') return phone.pair(String(x || '')); if (a === 'cancel') { phone.cancel(); return true; } if (a === 'remove') return phone.remove(String(x)); return phone.state(); });
   ipcMain.handle('dlChoose', (e, id, pick, dir) => (trusted(e) && typeof id === 'string' ? getTorrents().choose(id, pick, picked.has(dir) ? dir : '') : false));
+  ipcMain.handle('dlTorFile', async (e, on) => { if (!trusted(e)) return false; prog.noTor = on !== true; saveProg(); return assoc.set(on === true); });
   ipcMain.handle('dlMagnet', (e, on) => { if (!trusted(e)) return false; return on ? app.setAsDefaultProtocolClient('magnet') : app.removeAsDefaultProtocolClient('magnet'); });
   ipcMain.handle('svcOpen', (e, url) => (trusted(e) && typeof url === 'string' ? getServices().open(url) : false));
   ipcMain.on('svcPlace', (e, b) => { if (trusted(e) && services) services.place(b); });

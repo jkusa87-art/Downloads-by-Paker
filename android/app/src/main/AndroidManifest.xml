@@ -32,6 +32,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" android:mimeType="application/x-bittorrent" />
             </intent-filter>
+            <!-- część menedżerów plików nie zna typu .torrent, więc rozpoznajemy po nazwie -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:mimeType="application/octet-stream" android:pathPattern=".*\\.torrent" />
+            </intent-filter>
         </activity>
         <service android:name=".TorrentService" android:exported="false" android:foregroundServiceType="dataSync" />
         <provider

@@ -407,7 +407,7 @@
       ${sec('Połączenia i prywatność', `${desktop ? `<div class="fld"><label>${T('Torrenty tylko przez połączenie (np. VPN)')}<select data-o="vpn"><option value="">${T('Każde połączenie')}</option>${Array.from(new Set((o.nets || []).concat(o.vpn || []))).filter(Boolean).map((n) => `<option value="${esc(n)}"${n === o.vpn ? ' selected' : ''}>${esc(n)}${/vpn|tun|tap|\bwg|wireguard|wintun|nord|proton|mullvad|surfshark|ppp/i.test(n) ? ' 🔒 VPN' : ''}</option>`).join('')}</select></label></div><p class="note">${T('Najpierw włącz VPN, potem wybierz go tutaj. Torrenty łączą się wtedy tylko przez niego: gdy zniknie, stają i ruszają po jego powrocie. Zwykłe pobieranie działa jak dotąd.')}</p>` : chk('wifiOnly', 'Torrenty tylko przez Wi‑Fi')}
         <div class="two">${num('torConns', 'Najwięcej połączeń', 10, 500)}${num('port', 'Port (0 = dowolny)', 0, 65535)}</div>
         ${chk('upnp', 'Otwieraj port w routerze sam (UPnP, NAT-PMP)')}${chk('dht', 'Szukaj źródeł także poza trackerami (DHT, PEX)')}${chk('encrypt', 'Szyfruj połączenia, gdy druga strona to potrafi')}`)}
-      ${desktop ? `<label class="chk"><input type="checkbox" id="uMag"${o.magnet ? ' checked' : ''}> ${T('Otwieraj linki magnet w tym programie')}</label>
+      ${desktop ? `${typeof o.torFile === 'boolean' ? `<label class="chk"><input type="checkbox" id="uTor"${o.torFile ? ' checked' : ''}> ${T('Otwieraj pliki .torrent w tym programie')}</label>` : ''}<label class="chk"><input type="checkbox" id="uMag"${o.magnet ? ' checked' : ''}> ${T('Otwieraj linki magnet w tym programie')}</label>
       <div class="row"><button class="btn sm" id="bOut">${T('Wyloguj ze wszystkich serwisów')}</button></div>` : ''}
       <div class="note">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div></div>`;
     host.querySelector('.set').addEventListener('change', (e) => {
@@ -422,6 +422,7 @@
     $('#bDir', host).onclick = async () => { await window.paker.dlPickDir(); await refresh(); $('#uDir', host).textContent = state.dir; };
     const wat = async (v) => { await window.paker.progOpts({ watch: v }); await refresh(); const w = (state.opts || {}).watch; $('#uWatch', host).textContent = w || T('wyłączony'); $('#bWatchOff', host).hidden = !w; };
     $('#bWatch', host).onclick = () => wat(true); $('#bWatchOff', host).onclick = () => wat(false);
+    if ($('#uTor', host)) $('#uTor', host).onchange = (e) => window.paker.dlTorFile(e.target.checked).then((on) => { e.target.checked = on; return refresh(); });
     $('#uMag', host).onchange = (e) => window.paker.dlMagnet(e.target.checked).then(refresh);
     $('#bOut', host).onclick = async () => { await window.paker.svcLogout(); window.pakerSvcHome(); toast(T('Wylogowano')); };
   }

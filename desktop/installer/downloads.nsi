@@ -277,6 +277,20 @@ Section "Program" SecMain
   WriteUninstaller "$INSTDIR\Odinstaluj.exe"
 
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}" "" "$INSTDIR\${EXE}"
+  ; pliki .torrent: dwuklik otwiera je w tym programie (gdy nie zajmuje się nimi inny program)
+  WriteRegStr HKLM "Software\Classes\PakerDownloads.torrent" "" "Torrent"
+  WriteRegStr HKLM "Software\Classes\PakerDownloads.torrent\DefaultIcon" "" '"$INSTDIR\${EXE}",0'
+  WriteRegStr HKLM "Software\Classes\PakerDownloads.torrent\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
+  WriteRegStr HKLM "Software\Classes\.torrent\OpenWithProgids" "PakerDownloads.torrent" ""
+  WriteRegStr HKLM "Software\Classes\.torrent" "Content Type" "application/x-bittorrent"
+  ReadRegStr $0 HKLM "Software\Classes\.torrent" ""
+  ${If} $0 == ""
+    WriteRegStr HKLM "Software\Classes\.torrent" "" "PakerDownloads.torrent"
+  ${EndIf}
+  WriteRegStr HKLM "Software\Paker\Downloads\Capabilities" "ApplicationName" "$(APPTITLE)"
+  WriteRegStr HKLM "Software\Paker\Downloads\Capabilities" "ApplicationDescription" "$(APPTITLE)"
+  WriteRegStr HKLM "Software\Paker\Downloads\Capabilities\FileAssociations" ".torrent" "PakerDownloads.torrent"
+  WriteRegStr HKLM "Software\RegisteredApplications" "Downloads by Paker" "Software\Paker\Downloads\Capabilities"
   Delete "$SMPROGRAMS\Descargas by Paker.lnk"
   Delete "$SMPROGRAMS\Download by Paker.lnk"
   Delete "$SMPROGRAMS\Downloads by Paker.lnk"
@@ -351,6 +365,19 @@ Section "Uninstall"
   Sleep 300
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}"
   DeleteRegKey HKLM "Software\Paker\Downloads"
+  ; pliki .torrent: znikają tylko wpisy tego programu
+  DeleteRegValue HKLM "Software\RegisteredApplications" "Downloads by Paker"
+  DeleteRegValue HKLM "Software\Classes\.torrent\OpenWithProgids" "PakerDownloads.torrent"
+  ReadRegStr $0 HKLM "Software\Classes\.torrent" ""
+  ${If} $0 == "PakerDownloads.torrent"
+    DeleteRegValue HKLM "Software\Classes\.torrent" ""
+  ${EndIf}
+  DeleteRegKey HKLM "Software\Classes\PakerDownloads.torrent"
+  ReadRegStr $0 HKCU "Software\Classes\.torrent" ""
+  ${If} $0 == "PakerDownloads.torrent"
+    DeleteRegValue HKCU "Software\Classes\.torrent" ""
+  ${EndIf}
+  DeleteRegKey HKCU "Software\Classes\PakerDownloads.torrent"
   ; linki magnet: usuwamy tylko wtedy, gdy wskazują na ten program
   ReadRegStr $0 HKCU "Software\Classes\magnet\shell\open\command" ""
   ${If} $0 == '"$INSTDIR\${EXE}" "%1"'

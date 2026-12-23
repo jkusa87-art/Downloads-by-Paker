@@ -51,6 +51,7 @@ jobs:
           node ../tests/torrent.cjs
           node ../tests/dodatki.cjs
           node ../tests/telefon-vpn.cjs
+          node ../tests/kojarzenie.cjs
           node ../tests/ikony.cjs
           xvfb-run -a ./dist/linux-unpacked/downloads-by-paker --no-sandbox --proba-torrentow
       - uses: actions/upload-artifact@v4
@@ -87,6 +88,21 @@ jobs:
           Pop-Location
           Copy-Item "desktop\installer\Downloads-Setup-$env:VERSION.exe" Downloads-Windows.exe
           Copy-Item Downloads-Windows.exe "Downloads-Setup-$env:VERSION.exe"
+      - name: Pliki .torrent po instalacji i po starcie programu
+        shell: pwsh
+        run: |
+          $s = Start-Process (Resolve-Path Downloads-Windows.exe) -ArgumentList '/S' -PassThru
+          if (-not $s.WaitForExit(180000)) { throw 'instalator nie skończył' }
+          $type = cmd /c assoc .torrent
+          if ($type -ne '.torrent=PakerDownloads.torrent') { throw "po instalacji: $type" }
+          $cmd = (Get-ItemProperty 'Registry::HKEY_CLASSES_ROOT\PakerDownloads.torrent\shell\open\command').'(default)'
+          if ($cmd -notmatch '^"(.+)" "%1"$' -or -not (Test-Path $Matches[1])) { throw "polecenie: $cmd" }
+          Get-Process 'Downloads by Paker' -ErrorAction SilentlyContinue | Stop-Process -Force
+          reg add HKCU\Software\Classes\.torrent /ve /t REG_SZ /d Nieistniejacy.program /f | Out-Null
+          Start-Process $Matches[1]; Start-Sleep 15
+          $own = (Get-ItemProperty 'HKCU:\Software\Classes\.torrent').'(default)'
+          Get-Process 'Downloads by Paker' -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($own -ne 'PakerDownloads.torrent') { throw "po starcie: $own" }
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "Downloads-*.exe", if-no-files-found: error }
   android:

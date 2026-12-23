@@ -26,6 +26,7 @@
       "icon.png",
       "engine.js",
       "torrent.js",
+      "kojarzenie.js",
       "serwisy.js",
       "icons.js",
       "podglad.js",
@@ -45,6 +46,10 @@
       ],
       "icon": "icon.png",
       "category": "Network",
+      "mimeTypes": [
+        "application/x-bittorrent",
+        "x-scheme-handler/magnet"
+      ],
       "artifactName": "Downloads-Linux.${ext}"
     },
     "npmRebuild": false

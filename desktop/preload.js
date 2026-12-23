@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('paker', {
   makeState: () => ipcRenderer.invoke('makeState'),
   makeShow: () => ipcRenderer.invoke('makeShow'),
   phone: (a, x) => ipcRenderer.invoke('phone', a, x),
+  dlTorFile: (on) => ipcRenderer.invoke('dlTorFile', !!on),
   dlMagnet: (on) => ipcRenderer.invoke('dlMagnet', !!on),
   svcOpen: (u) => ipcRenderer.invoke('svcOpen', u),
   svcPlace: (b) => ipcRenderer.send('svcPlace', b),
