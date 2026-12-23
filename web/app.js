@@ -26,6 +26,8 @@
   const hide = (ids) => { for (const x of ids) hidden.add(x); store.set('hidden', Array.from(hidden).slice(-500)); };
   let state = { items: [], dir: '', opts: { conns: 4, active: 3, limit: 0 } }, filter = 'all';
   const supported = desktop || android;
+  /* torrenty: komputer i Android od wersji 9 */
+  const torrents = desktop || (android && !!(JSON.parse(window.PakerAndroid.dlList()) || {}).torrents);
 
   /* serwisy z logowaniem; adres można też wpisać samemu */
   const SERVICES = [['MEGA', 'https://mega.io/login', '#d9272e'], ['Chomikuj', 'https://chomikuj.pl/', '#2f7d32'], ['Dropbox', 'https://www.dropbox.com/login', '#0061ff'], ['OneDrive', 'https://onedrive.live.com/login/', '#0a5cb8'], ['MediaFire', 'https://www.mediafire.com/login/', '#1c6fd1'], ['pCloud', 'https://my.pcloud.com/', '#0e8c9b'], ['WeTransfer', 'https://wetransfer.com/', '#4a4fd9'], ['Internet Archive', 'https://archive.org/', '#555b66']];
@@ -43,9 +45,9 @@
   <div class="wrap" id="pgList">
     ${supported ? '' : `<div class="note warnbox">${T('Pobieranie jest dostępne w programie na komputer i na Androidzie – przeglądarka nie pozwala zapisywać plików z dowolnych adresów.')}</div>`}
     <div class="addbar"${supported ? '' : ' hidden'}>
-      <textarea id="uUrls" rows="1" spellcheck="false" autocomplete="off" aria-label="${T('Adresy (jeden w wierszu)')}" placeholder="${desktop ? T('Wklej adres pliku albo link magnet') : T('Wklej adresy http lub https…')}"></textarea>
+      <textarea id="uUrls" rows="1" spellcheck="false" autocomplete="off" aria-label="${T('Adresy (jeden w wierszu)')}" placeholder="${torrents ? T('Wklej adres pliku albo link magnet') : T('Wklej adresy http lub https…')}"></textarea>
       <button class="btn pri" id="bAdd">${T('Pobierz')}</button><button class="btn" id="bPaste">${T('Wklej ze schowka')}</button>
-      ${desktop ? `<button class="btn" id="bTor">${T('Otwórz plik .torrent')}</button>` : ''}
+      ${torrents ? `<button class="btn" id="bTor">${T('Otwórz plik .torrent')}</button>` : ''}
     </div>
     ${desktop ? `<details class="more"><summary>${T('Suma SHA-256 (opcjonalnie, dla jednego pliku)')}</summary><input type="text" id="uSha" spellcheck="false" autocomplete="off" aria-label="SHA-256"></details>` : ''}
     <div class="lhead"${supported ? '' : ' hidden'}>
@@ -53,7 +55,7 @@
       <span class="note" id="dSum"></span><span class="sp"></span>
       <button class="btn sm" id="bOpenDir">${T(android ? 'Otwórz folder Pobrane' : 'Otwórz folder')}</button><button class="btn sm" id="bClear">${T('Wyczyść gotowe')}</button></div>
     <div class="lbox"${supported ? '' : ' hidden'}><div id="dlist" aria-live="off"></div>
-      <div class="hint" id="dEmpty"><img src="icon.png" alt="" width="84" height="84"><b>${T('Lista jest pusta')}</b><span>${desktop ? T('Wklej adres u góry albo przeciągnij tu plik .torrent.') : T('Brak pobierań. Dodaj adres powyżej.')}</span></div></div>
+      <div class="hint" id="dEmpty"><img src="icon.png" alt="" width="84" height="84"><b>${T('Lista jest pusta')}</b><span>${desktop ? T('Wklej adres u góry albo przeciągnij tu plik .torrent.') : torrents ? T('Wklej adres u góry albo otwórz plik .torrent.') : T('Brak pobierań. Dodaj adres powyżej.')}</span></div></div>
   </div>
   ${desktop ? `<div class="wrap" id="pgSvc" hidden>
     <div id="svcHome"><p class="lead">${T('Wybierz serwis i zaloguj się na jego stronie. Plik, który tam pobierzesz, trafi na listę w tym programie. Wysyłasz pliki tak samo jak w przeglądarce.')}</p>
@@ -80,6 +82,7 @@
     /* Android: usunięcie ukończonego pobrania w DownloadManagerze kasuje plik, więc „Usuń z listy” tylko ukrywa wpis */
     async act(id, a) {
       if (desktop) return window.paker.dlAct(id, a);
+      if (android && /^t\d/.test(id)) return window.PakerAndroid.dlAct(String(id), a);
       if (android && a === 'remove') { hide([id]); return true; }
       if (android && a === 'cancel') return window.PakerAndroid.dlCancel(String(id));
       return false;
@@ -92,7 +95,7 @@
   const live = (s) => s === 'downloading' || s === 'probing' || s === 'verifying';
   function actions(i) {
     const b = [];
-    if (desktop) {
+    if (desktop || i.kind === 'torrent') {
       if (live(i.status) || i.status === 'queued') b.push(['pause', 'Wstrzymaj']);
       if (i.status === 'paused' || i.status === 'error') b.push(['resume', 'Wznów']);
     }
@@ -116,7 +119,7 @@
         r.acts.onclick = (e) => { const bt = e.target.closest('button'); if (bt) doAct(i.id, bt.dataset.a); };
       }
       r.nm.textContent = i.name; r.nm.title = i.url;
-      r.st.textContent = i.status === 'error' ? errText(i.error) : i.seeding ? T('Udostępnianie') : i.kind === 'torrent' && i.status === 'probing' ? T('Szukanie źródeł…') : T(STATUS[i.status] || 'Błąd');
+      r.st.textContent = i.status === 'error' ? errText(i.error) : i.wait ? T(navigator.onLine !== false && (state.opts || {}).wifiOnly ? 'Czeka na Wi‑Fi' : 'Czeka na internet') : i.seeding ? T('Udostępnianie') : i.kind === 'torrent' && i.status === 'probing' ? T('Szukanie źródeł…') : T(STATUS[i.status] || 'Błąd');
       r.el.className = 'dl ' + i.status;
       const pct = D.percent(i.got, i.size);
       r.bar.style.width = (i.status === 'done' ? 100 : pct) + '%';
@@ -162,7 +165,7 @@
     const sum = () => { const on = box.filter((b) => b.checked); all.checked = on.length === box.length; all.indeterminate = on.length > 0 && !all.checked; $('#chSum', d.el).textContent = on.length + ' / ' + box.length + ' · ' + D.fmtBytes(on.reduce((a, b) => a + i.files[+b.dataset.n].size, 0)); $('[data-x=ok]', d.el).disabled = !on.length; };
     all.onchange = () => { for (const b of box) b.checked = all.checked; sum(); }; for (const b of box) b.onchange = sum; sum();
     $('[data-x=no]', d.el).onclick = d.close;
-    $('[data-x=ok]', d.el).onclick = async () => { store.set('torrent-info', true); await window.paker.dlChoose(i.id, box.filter((b) => b.checked).map((b) => +b.dataset.n)); d.close(); refresh(); };
+    $('[data-x=ok]', d.el).onclick = async () => { store.set('torrent-info', true); const pick = box.filter((b) => b.checked).map((b) => +b.dataset.n); if (desktop) await window.paker.dlChoose(i.id, pick); else window.PakerAndroid.dlChoose(i.id, JSON.stringify(pick)); d.close(); refresh(); };
     $('[data-x=ok]', d.el).focus();
   }
 
@@ -184,6 +187,7 @@
     const bad = (skipped || 0) + res.filter((r) => r && r.error === 'badurl').length;
     if (bad) msgs.push(T('Pominięto nieprawidłowe adresy: {n} (tylko http i https)', { n: bad }));
     if (res.some((r) => r && r.error === 'badtorrent')) msgs.push(T(ERRS.badtorrent));
+    for (const c of ['torrentlib', 'disk']) if (res.some((r) => r && r.error === c)) msgs.push(T(ERRS[c]));
     if (res.some((r) => r && r.error === 'badsha')) msgs.push(T('Suma SHA-256 musi mieć 64 znaki szesnastkowe'));
     if (ok) { $('#uUrls').value = ''; if ($('#uSha')) $('#uSha').value = ''; grow(); }
     if (msgs.length) toast(msgs.join(' · '));
@@ -194,13 +198,13 @@
   $('#uUrls').addEventListener('input', grow);
   $('#uUrls').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#bAdd').click(); } });
   $('#bPaste').onclick = async () => {
-    try { const t = await navigator.clipboard.readText(); if (t) { const e = $('#uUrls'); e.value = (e.value ? e.value.replace(/\s*$/, '\n') : '') + t.trim(); grow(); } }
+    try { const t = android && window.PakerAndroid.pasteText ? window.PakerAndroid.pasteText() : await navigator.clipboard.readText(); if (t) { const e = $('#uUrls'); e.value = (e.value ? e.value.replace(/\s*$/, '\n') : '') + t.trim(); grow(); } }
     catch (e) { toast(T('Wklejanie ze schowka nie jest dostępne')); }
   };
   for (const c of document.querySelectorAll('.chip[data-f]')) c.onclick = () => { filter = c.dataset.f; for (const x of document.querySelectorAll('.chip[data-f]')) x.classList.toggle('on', x === c); render(); };
   $('#bClear').onclick = async () => {
     if (desktop) { await window.paker.dlClear(); }
-    else if (android) hide(state.items.filter((i) => i.status === 'done').map((i) => i.id));
+    else if (android) { const done = state.items.filter((i) => i.status === 'done' && !i.seeding); for (const i of done) if (i.kind === 'torrent') window.PakerAndroid.dlAct(i.id, 'remove'); hide(done.filter((i) => i.kind !== 'torrent').map((i) => i.id)); }
     refresh();
   };
   $('#bOpenDir').onclick = () => { if (android) window.PakerAndroid.dlOpenDir(); else window.paker.dlAct("dir", "show"); };
@@ -262,6 +266,23 @@
       q('bOut').onclick = async () => { await window.paker.svcLogout(); opened = false; $('#svcHome').hidden = false; $('#svcView').hidden = true; toast(T('Wylogowano')); };
     } };
   }
+
+  if (android && torrents) {
+    $('#bTor').onclick = () => window.PakerAndroid.pickTorrent();
+    window.pakerTorrent = (res) => added(res || []); // plik .torrent albo link magnet z innego programu
+    window.PakerProgramSettings = { mount(host) {
+      const o = state.opts || {}, sel = (id, list, v) => `<select id="${id}">${list.map((l) => `<option value="${l[0]}"${String(l[0]) === String(v) ? ' selected' : ''}>${l[0] ? l[1] : T(l[1])}</option>`).join('')}</select>`;
+      host.innerHTML = `<div class="set"><label class="chk"><input type="checkbox" id="uWifi"${o.wifiOnly ? ' checked' : ''}> ${T('Torrenty tylko przez Wi‑Fi')}</label>
+        <div class="two"><div class="fld"><label for="uLim">${T('Torrenty: limit pobierania')}</label>${sel('uLim', LIMITS, o.limit)}</div>
+        <div class="fld"><label for="uUp">${T('Torrenty: limit wysyłania')}</label>${sel('uUp', [[65536, '64 KB/s']].concat(LIMITS), o.upLimit)}</div></div>
+        <label class="chk"><input type="checkbox" id="uSeed"${o.seed ? ' checked' : ''}> ${T('Po pobraniu torrenta dalej go udostępniaj')}</label>
+        <div class="note">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div></div>`;
+      const q = (id) => $('#' + id, host);
+      for (const id of ['uWifi', 'uLim', 'uUp', 'uSeed']) q(id).onchange = () => { window.PakerAndroid.dlOpts(JSON.stringify({ wifiOnly: q('uWifi').checked, limit: +q('uLim').value, upLimit: +q('uUp').value, seed: q('uSeed').checked })); refresh(); };
+    } };
+  }
+  /* „wstecz” na telefonie zamyka najpierw okno wyboru plików */
+  if (android) window.pakerBack = () => { const d = $('#dlg'); if (!d) return false; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true; };
 
   if (supported) { refresh(); setInterval(refresh, 1000); }
   window.pakerPause = (p) => { if (!p) refresh(); };

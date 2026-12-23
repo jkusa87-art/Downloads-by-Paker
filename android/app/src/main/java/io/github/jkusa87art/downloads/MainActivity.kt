@@ -1,6 +1,7 @@
 package io.github.jkusa87art.downloads
 
 import android.app.Activity
+import android.Manifest
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -10,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -31,6 +33,8 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.Locale
 
 /** Downloads by Paker — interfejs to wspólny kod z folderu shared/ (WebView). */
@@ -43,6 +47,10 @@ class MainActivity : Activity() {
 
     private companion object {
         const val REQ_FILE = 12
+        const val REQ_TORRENT = 13
+        const val REQ_STORAGE = 14
+        const val REQ_NOTIFY = 15
+        const val MAX_TORRENT = 32 * 1024 * 1024
         const val HOST = "appassets.androidplatform.net"
         const val APP_URL = "https://$HOST/assets/index.html"
         const val MAX_BASE64 = 45 * 1024 * 1024
@@ -125,6 +133,78 @@ class MainActivity : Activity() {
 
         web.addJavascriptInterface(Bridge(), "PakerAndroid")
         web.loadUrl(APP_URL)
+        if (savedInstanceState == null) incoming(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        incoming(intent)
+    }
+
+    // ---------- torrenty z innych programów i z wyboru pliku ----------
+    @Volatile private var storageWait: CountDownLatch? = null
+
+    /** Android 7–10: zapis do Pobranych wymaga zgody. Wołane poza wątkiem okna (most strony), czeka na odpowiedź. */
+    private fun storageOk(torrent: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT >= 30 || Build.VERSION.SDK_INT == 29 && !torrent) return true
+        fun has() = checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        if (has()) return true
+        val l = CountDownLatch(1)
+        storageWait = l
+        runOnUiThread { requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_STORAGE) }
+        l.await(60, TimeUnit.SECONDS)
+        return has()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_STORAGE) storageWait?.countDown()
+    }
+
+    /** Powiadomienie pokazuje postęp, gdy okno jest zamknięte; bez zgody torrenty i tak działają. */
+    private fun askNotify() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            runOnUiThread { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY) }
+    }
+
+    private fun torrentError(code: String) = org.json.JSONObject().put("ok", false).put("error", code)
+
+    private fun addMagnet(uri: String, ask: Boolean): org.json.JSONObject {
+        if (!TorrentHub.supported) return torrentError("torrentlib")
+        if (!storageOk(true)) return torrentError("disk")
+        return try { TorrentHub.get(this).addMagnet(uri, ask).also { if (it.optBoolean("ok")) askNotify() } } catch (e: Throwable) { torrentError("torrentlib") }
+    }
+
+    private fun addTorrentUri(uri: Uri, ask: Boolean): org.json.JSONObject {
+        if (!TorrentHub.supported) return torrentError("torrentlib")
+        if (uri.scheme != "content") return torrentError("badtorrent")
+        val data = try {
+            contentResolver.openInputStream(uri)?.use { s ->
+                val o = java.io.ByteArrayOutputStream(); val b = ByteArray(65536)
+                while (o.size() <= MAX_TORRENT) { val n = s.read(b); if (n < 0) break; o.write(b, 0, n) }
+                o.toByteArray()
+            }
+        } catch (e: Exception) { null }
+        if (data == null || data.size > MAX_TORRENT) return torrentError("badtorrent")
+        if (!storageOk(true)) return torrentError("disk")
+        return try { TorrentHub.get(this).addFile(data, ask).also { if (it.optBoolean("ok")) askNotify() } } catch (e: Throwable) { torrentError("torrentlib") }
+    }
+
+    /** Wynik trafia do strony, gdy ta jest już wczytana. */
+    private fun tell(res: List<org.json.JSONObject>, tries: Int = 40) {
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            web.evaluateJavascript("window.pakerTorrent ? (window.pakerTorrent(" + org.json.JSONArray(res) + "), true) : false") { r ->
+                if (r != "true" && tries > 0) web.postDelayed({ tell(res, tries - 1) }, 250)
+            }
+        }
+    }
+
+    private fun incoming(i: Intent?) {
+        val uri = i?.data ?: return
+        if (i.action != Intent.ACTION_VIEW || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        Thread { tell(listOf(if (uri.scheme.equals("magnet", true)) addMagnet(uri.toString(), true) else addTorrentUri(uri, true))) }.start()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -138,6 +218,10 @@ class MainActivity : Activity() {
         if (requestCode == REQ_FILE) {
             fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
             fileCb = null
+        } else if (requestCode == REQ_TORRENT && resultCode == RESULT_OK && data != null) {
+            val clip = data.clipData
+            val uris = if (clip != null) (0 until minOf(clip.itemCount, 20)).mapNotNull { clip.getItemAt(it).uri } else listOfNotNull(data.data)
+            Thread { tell(uris.map { addTorrentUri(it, false) }) }.start()
         }
     }
 
@@ -251,6 +335,7 @@ class MainActivity : Activity() {
             val cfg = Configuration(resources.configuration)
             cfg.setLocale(Locale.forLanguageTag(code))
             texts = createConfigurationContext(cfg)
+            TorrentHub.texts = applicationContext.createConfigurationContext(cfg)
         }
 
         @JavascriptInterface
@@ -272,9 +357,12 @@ class MainActivity : Activity() {
                 for (i in 0 until Math.min(arr.length(), 200)) {
                     val o = org.json.JSONObject()
                     try {
-                        val u = Uri.parse(arr.getString(i))
+                        val raw = arr.getString(i)
+                        if (raw.startsWith("magnet:", true)) { out.put(addMagnet(raw, false)); continue }
+                        val u = Uri.parse(raw)
                         val sc = u.scheme?.lowercase()
                         if ((sc != "http" && sc != "https") || u.host.isNullOrEmpty()) { o.put("ok", false); o.put("error", "badurl"); out.put(o); continue }
+                        if (!storageOk(false)) { o.put("ok", false); o.put("error", "disk"); out.put(o); continue }
                         val name = android.webkit.URLUtil.guessFileName(u.toString(), null, null)
                         val r = android.app.DownloadManager.Request(u)
                         r.setTitle(name)
@@ -328,6 +416,12 @@ class MainActivity : Activity() {
             } catch (e: Exception) { }
             val r = org.json.JSONObject()
             r.put("items", items)
+            r.put("torrents", TorrentHub.supported)
+            if (TorrentHub.supported) try {
+                val t = TorrentHub.get(this@MainActivity); val l = t.list()
+                for (n in 0 until l.length()) items.put(l.get(n))
+                r.put("opts", t.opts())
+            } catch (e: Throwable) { r.put("torrents", false) }
             return r.toString()
         }
 
@@ -337,6 +431,42 @@ class MainActivity : Activity() {
                 if (!id.startsWith("a")) return false
                 dm().remove(id.substring(1).toLong()) > 0
             } catch (e: Exception) { false }
+        }
+
+        @JavascriptInterface
+        fun dlAct(id: String, a: String): Boolean = TorrentHub.supported && TorrentHub.get(this@MainActivity).act(id, a)
+
+        @JavascriptInterface
+        fun dlChoose(id: String, json: String): Boolean = try {
+            val a = org.json.JSONArray(json)
+            TorrentHub.supported && TorrentHub.get(this@MainActivity).choose(id, (0 until a.length()).map { a.getInt(it) })
+        } catch (e: Exception) { false }
+
+        @JavascriptInterface
+        fun dlOpts(json: String) {
+            if (!TorrentHub.supported || json.length > 1000) return
+            TorrentHub.get(this@MainActivity).setOpts(json)
+            TorrentHub.check(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun pickTorrent() = runOnUiThread {
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), REQ_TORRENT)
+            } catch (e: ActivityNotFoundException) { toast(tr(R.string.no_app)) }
+        }
+
+        @JavascriptInterface
+        fun pasteText(): String {
+            var t = ""
+            val l = CountDownLatch(1)
+            runOnUiThread {
+                try { t = (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)?.coerceToText(this@MainActivity)?.toString()?.take(65536) ?: "" } catch (e: Exception) { /* pusty schowek */ }
+                l.countDown()
+            }
+            l.await(2, TimeUnit.SECONDS)
+            return t
         }
 
         @JavascriptInterface

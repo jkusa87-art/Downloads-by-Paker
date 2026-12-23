@@ -5,4 +5,6 @@
     <string name="saved">In Downloads im Ordner „Downloads by Paker“ gespeichert</string>
     <string name="share_failed">Teilen fehlgeschlagen</string>
     <string name="no_app">Keine App kann diese Adresse öffnen</string>
+    <string name="torrents">Torrents</string>
+    <string name="pause">Pausieren</string>
 </resources>

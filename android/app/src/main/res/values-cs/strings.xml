@@ -5,4 +5,6 @@
     <string name="saved">Uloženo do Stažených souborů, složka „Downloads by Paker“</string>
     <string name="share_failed">Sdílení se nezdařilo</string>
     <string name="no_app">Žádná aplikace tuto adresu neotevře</string>
+    <string name="torrents">Torrenty</string>
+    <string name="pause">Pozastavit</string>
 </resources>

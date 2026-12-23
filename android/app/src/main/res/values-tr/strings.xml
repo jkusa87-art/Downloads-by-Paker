@@ -5,4 +5,6 @@
     <string name="saved">İndirilenler’de “Downloads by Paker” klasörüne kaydedildi</string>
     <string name="share_failed">Paylaşılamadı</string>
     <string name="no_app">Bu adresi açacak uygulama yok</string>
+    <string name="torrents">Torrentler</string>
+    <string name="pause">Duraklat</string>
 </resources>

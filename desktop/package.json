@@ -1,6 +1,6 @@
 {
   "name": "downloads-by-paker",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Downloader and Torrent by Paker — downloads everything, fast",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",

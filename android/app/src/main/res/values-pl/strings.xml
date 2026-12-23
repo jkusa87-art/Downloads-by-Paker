@@ -5,4 +5,6 @@
     <string name="saved">Zapisano w Pobranych, w folderze „Downloads by Paker”</string>
     <string name="share_failed">Nie udało się udostępnić</string>
     <string name="no_app">Brak aplikacji, która otworzy ten adres</string>
+    <string name="torrents">Torrenty</string>
+    <string name="pause">Wstrzymaj</string>
 </resources>

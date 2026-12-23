@@ -5,4 +5,6 @@
     <string name="saved">Збережено в Завантаженнях, тека «Downloads by Paker»</string>
     <string name="share_failed">Не вдалося поділитися</string>
     <string name="no_app">Немає програми, що відкриє цю адресу</string>
+    <string name="torrents">Торенти</string>
+    <string name="pause">Призупинити</string>
 </resources>

@@ -1,7 +1,13 @@
-## Downloader and Torrent by Paker 0.2.1
+## Downloader and Torrent by Paker 0.3.0
 
-- Nowa nazwa: **Pobieranie i Torrent by Paker**, żeby od razu było widać, że program obsługuje torrenty. Aktualizacja wchodzi w miejsce poprzedniej wersji, a ustawienia i lista pobierania zostają.
-- Torrenty działają w wersji na Windows i Linuxa. Wersja na Androida pobiera na razie zwykłe adresy.
+- **Torrenty na Androidzie.** Wklej link magnet albo otwórz plik .torrent, wybierz pliki i pobieraj do folderu Pobrane. Linki magnet otworzysz też prosto z przeglądarki.
+- Pobieranie trwa po zamknięciu okna, a postęp widać w powiadomieniu, z którego można je wstrzymać.
+- W ustawieniach: torrenty tylko przez Wi‑Fi (włączone domyślnie), limit pobierania i wysyłania oraz udostępnianie po pobraniu (domyślnie wyłączone).
+- Torrenty wymagają Androida 9 lub nowszego. Na starszych telefonach program pobiera zwykłe adresy, tak jak dotąd.
+- Na Androidzie działa przycisk „Wklej ze schowka”.
 
-- New name: **Downloader and Torrent by Paker**, so it is clear that the program supports torrents. The update replaces the previous version and keeps your settings and download list.
-- Torrents work in the Windows and Linux versions. The Android version downloads regular addresses for now.
+- **Torrents on Android.** Paste a magnet link or open a .torrent file, choose the files and download them to the Downloads folder. Magnet links can also be opened straight from the browser.
+- Downloads continue after the window is closed; a notification shows the progress and lets you pause them.
+- In settings: torrents over Wi‑Fi only (on by default), download and upload limits, and sharing after the download (off by default).
+- Torrents need Android 9 or newer. On older phones the program downloads regular addresses as before.
+- The “Paste from clipboard” button now works on Android.

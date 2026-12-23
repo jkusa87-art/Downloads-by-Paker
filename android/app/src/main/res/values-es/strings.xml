@@ -5,4 +5,6 @@
     <string name="saved">Guardado en Descargas, carpeta «Downloads by Paker»</string>
     <string name="share_failed">No se pudo compartir</string>
     <string name="no_app">Ninguna aplicación puede abrir esta dirección</string>
+    <string name="torrents">Torrents</string>
+    <string name="pause">Pausar</string>
 </resources>

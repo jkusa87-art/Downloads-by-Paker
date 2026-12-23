@@ -7,7 +7,7 @@ android {
         minSdk 24
         targetSdk 34
         // wersja z tagu wydania (np. v1.0.1 -> 1.0.1 / 10001)
-        def vn = (project.findProperty('verName') ?: '0.2.1') as String
+        def vn = (project.findProperty('verName') ?: '0.3.0') as String
         def vp = vn.tokenize('.').collect { it as Integer }
         versionName(vn)
         versionCode((project.findProperty('verCode') ?: (vp[0] * 10000 + vp[1] * 100 + vp[2])) as Integer)
@@ -30,10 +30,30 @@ android {
             signingConfig(System.getenv('PAKER_KS_FILE') ? signingConfigs.paker : signingConfigs.debug)
         }
     }
+    packaging { jniLibs { useLegacyPackaging true } } // biblioteka torrentów spakowana: mniejszy plik APK
+    testOptions { unitTests.all { systemProperty 'libtorrent4j.jni.path', layout.buildDirectory.file('natywne/libtorrent4j.so').get().asFile.path; testLogging { events 'passed', 'failed'; exceptionFormat 'full'; showStandardStreams true } } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
 }
+configurations { natywne }
 dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
     implementation 'androidx.core:core:1.13.1'
+    // torrenty (libtorrent4j, MIT)
+    def lt = '2.1.0-39'
+    implementation "org.libtorrent4j:libtorrent4j:$lt"
+    implementation "org.libtorrent4j:libtorrent4j-android-arm64:$lt"
+    implementation "org.libtorrent4j:libtorrent4j-android-arm:$lt"
+    implementation "org.libtorrent4j:libtorrent4j-android-x86_64:$lt"
+    natywne "org.libtorrent4j:libtorrent4j-linux:$lt"
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
 }
+tasks.register('natywneDoProb', Copy) {
+    from { configurations.natywne.filter { it.name.contains('linux') }.collect { zipTree(it) } }
+    include '**/x86_64/*.so'
+    eachFile { path = 'libtorrent4j.so' }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('natywne')
+}
+tasks.withType(Test).configureEach { dependsOn 'natywneDoProb' }
