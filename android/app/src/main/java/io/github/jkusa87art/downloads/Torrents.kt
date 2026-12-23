@@ -239,7 +239,7 @@ class Torrents(
                     val h = (a as TorrentAlert<*>).handle(); if (!h.isValid || h.infoHash() != hash) return
                     if (a.type() == AlertType.METADATA_RECEIVED) h.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
                     else { if (a is SaveResumeDataAlert) out.set(AddTorrentParams.writeResumeDataBuf(a.params())); ready.countDown() }
-                } catch (e: Throwable) { org.libtorrent4j.Log.error("Opis torrenta", e); ready.countDown() }
+                } catch (e: Throwable) { System.err.println("Opis torrenta: " + e); ready.countDown() }
             }
         }
         s.addListener(l)
