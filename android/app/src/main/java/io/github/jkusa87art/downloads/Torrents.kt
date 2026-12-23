@@ -3,6 +3,7 @@ package io.github.jkusa87art.downloads
 import org.json.JSONArray
 import org.json.JSONObject
 import org.libtorrent4j.AddTorrentParams
+import org.libtorrent4j.AlertListener
 import org.libtorrent4j.ErrorCode
 import org.libtorrent4j.Priority
 import org.libtorrent4j.SessionHandle
@@ -13,10 +14,18 @@ import org.libtorrent4j.TcpEndpoint
 import org.libtorrent4j.TorrentFlags
 import org.libtorrent4j.TorrentHandle
 import org.libtorrent4j.TorrentInfo
+import org.libtorrent4j.Vectors
+import org.libtorrent4j.alerts.Alert
+import org.libtorrent4j.alerts.AlertType
+import org.libtorrent4j.alerts.SaveResumeDataAlert
+import org.libtorrent4j.alerts.TorrentAlert
+import org.libtorrent4j.swig.libtorrent
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Torrenty na Androidzie: magnet i pliki .torrent, biblioteka libtorrent4j (MIT). Te same zasady co na komputerze:
@@ -177,7 +186,7 @@ class Torrents(
     }
 
     fun addFile(data: ByteArray, ask: Boolean = false): JSONObject {
-        val ti = try { require(data.size in 21..(32 * 1024 * 1024)); TorrentInfo(data) } catch (e: Throwable) { return result(null, "badtorrent") }
+        val ti = try { require(data.size in 21..(32 * 1024 * 1024)); parse(data).torrentInfo!! } catch (e: Throwable) { return result(null, "badtorrent") }
         val i = synchronized(lock) {
             val h = ti.infoHash().toHex()
             if (items.values.any { it.hash == h && it.status != "done" && it.status != "error" }) return result(null, "dup")
@@ -201,9 +210,9 @@ class Torrents(
                 while (i.probe === Thread.currentThread() && !Thread.interrupted()) {
                     if (!netOk) { Thread.sleep(1000); continue }
                     val s = session()
-                    val data = s.fetchMagnet(i.url, 45, tmp)
+                    val data = describe(s, i.url, tmp) { i.probe === Thread.currentThread() }
                     if (i.probe !== Thread.currentThread()) return@Thread
-                    if (data != null) { i.probe = null; described(i, data, TorrentInfo(data)); return@Thread }
+                    if (data != null) { i.probe = null; described(i, data, parse(data).torrentInfo ?: throw IllegalArgumentException("opis")); return@Thread }
                 }
             } catch (e: InterruptedException) { /* wstrzymane */
             } catch (e: Throwable) { if (i.probe === Thread.currentThread()) { i.probe = null; fail(i, if (e is LinkageError) "torrentlib" else "badtorrent") } }
@@ -211,6 +220,38 @@ class Torrents(
         t.isDaemon = true
         i.probe = t
         t.start()
+    }
+
+    /**
+     * Pyta innych o sam opis (listę plików), nic nie pobierając. Zwraca go razem z trackerami albo null po chwili bez odpowiedzi.
+     * (fetchMagnet z biblioteki nie radzi sobie z nowszymi torrentami „hybrydowymi”.)
+     */
+    private fun describe(s: SessionManager, uri: String, tmp: File, wanted: () -> Boolean): ByteArray? {
+        val p = AddTorrentParams.parseMagnetUri(uri); val hash = p.infoHashes.best
+        p.savePath = tmp.path
+        p.flags = p.flags.and_(TorrentFlags.AUTO_MANAGED.inv()).and_(TorrentFlags.PAUSED.inv()).or_(TorrentFlags.UPLOAD_MODE).or_(TorrentFlags.STOP_WHEN_READY)
+        val out = AtomicReference<ByteArray?>(null); val ready = CountDownLatch(1)
+        val l = object : AlertListener {
+            override fun types() = intArrayOf(AlertType.METADATA_RECEIVED.swig(), AlertType.SAVE_RESUME_DATA.swig(), AlertType.SAVE_RESUME_DATA_FAILED.swig())
+            override fun alert(a: Alert<*>) {
+                try {
+                    val h = (a as TorrentAlert<*>).handle(); if (!h.isValid || h.infoHash() != hash) return
+                    if (a.type() == AlertType.METADATA_RECEIVED) h.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
+                    else { if (a is SaveResumeDataAlert) out.set(AddTorrentParams.writeResumeDataBuf(a.params())); ready.countDown() }
+                } catch (e: Throwable) { ready.countDown() }
+            }
+        }
+        s.addListener(l)
+        val ses = SessionHandle(s.swig()); var h: TorrentHandle? = null
+        try {
+            h = ses.addTorrent(p, ErrorCode(org.libtorrent4j.swig.error_code()))
+            var n = 0
+            while (n++ < 240 && wanted() && !ready.await(250, TimeUnit.MILLISECONDS)) { /* czekamy do minuty */ }
+        } finally {
+            s.removeListener(l)
+            h?.let { if (it.isValid) ses.removeTorrent(it, SessionHandle.DELETE_PARTFILE) }
+        }
+        return out.get()
     }
 
     private fun described(i: Item, data: ByteArray, ti: TorrentInfo) {
@@ -242,8 +283,10 @@ class Torrents(
 
     private fun start(i: Item) {
         if (i.status != "downloading" || i.handle != null) return
-        val ti = try { TorrentInfo(desc(i).readBytes()) } catch (e: Throwable) { fail(i, "badtorrent"); return }
+        val src = try { parse(desc(i).readBytes()) } catch (e: Throwable) { fail(i, "badtorrent"); return }
         try {
+            val ti = src.torrentInfo
+            if (ti == null) { fail(i, "badtorrent"); return }
             if (i.root.isEmpty()) { // nie nadpisujemy cudzych plików o tej samej nazwie
                 val dir = downloads(); var name = i.name; var n = 1
                 while (File(dir, name).exists()) name = i.name + " (" + n++ + ")"
@@ -252,6 +295,7 @@ class Torrents(
             if (!File(i.root).isDirectory && !File(i.root).mkdirs()) { fail(i, "disk"); return }
             val p = AddTorrentParams()
             p.torrentInfo = ti
+            p.trackers = src.trackers; p.trackerTiers = src.trackerTiers; p.urlSeeds = src.urlSeeds; p.setDhtNodes(src.dhtNodes)
             p.savePath = i.root
             p.filePriorities(Array(ti.numFiles()) { if (it in i.pick) Priority.DEFAULT else Priority.IGNORE })
             // Android nie zapisze nazw ze znakami :*?"<>| – najpierw zmieniamy nazwy, potem pobieramy
@@ -350,6 +394,19 @@ class Torrents(
     }
 
     companion object {
+        /** Opis torrenta: zwykły plik .torrent albo opis zapisany z linku magnet. Razem z trackerami i adresami źródeł. */
+        fun parse(data: ByteArray): AddTorrentParams {
+            val ec = org.libtorrent4j.swig.error_code(); val buf = Vectors.bytes2byte_vector(data)
+            val magnet = String(data, 0, minOf(data.size, 4096), Charsets.ISO_8859_1).contains("libtorrent resume file")
+            val p = if (magnet) libtorrent.read_resume_data_ex(buf, ec) else {
+                val n = org.libtorrent4j.swig.bdecode_node()
+                require(org.libtorrent4j.swig.bdecode_node.bdecode(buf, n, ec) == 0) { "bdecode" }
+                libtorrent.load_torrent_parsed(n, ec, org.libtorrent4j.swig.load_torrent_limits())
+            }
+            buf.clear() // bufor musi żyć aż do końca odczytu
+            require(ec.value() == 0) { ec.message() }
+            return AddTorrentParams(p)
+        }
         private val BAD = Regex("[\\u0000-\\u001f\\u007f\"*:<>?\\\\|]")
         fun safePart(s: String): String {
             var t = BAD.replace(s, "_").trimEnd('.', ' ')

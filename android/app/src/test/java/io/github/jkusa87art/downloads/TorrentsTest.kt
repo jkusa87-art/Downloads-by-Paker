@@ -93,6 +93,14 @@ class TorrentsTest {
         g.close()
     }
 
+    /** Opis z linku i z pliku zachowuje trackery; bez nich torrent spoza DHT nie znalazłby źródeł. */
+    @Test fun trackery() {
+        val t = Torrents.parse(TorrentBuilder().path(File(root, "zrodlo/Paczka")).addTracker("http://127.0.0.1:9/announce").generate().entry().bencode())
+        assertEquals(listOf("http://127.0.0.1:9/announce"), t.trackers)
+        val e = engine(); val id = e.addMagnet(magnet + "&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce").getString("id"); e.await(id, "choose"); e.close()
+        assertEquals(listOf("http://127.0.0.1:9/announce"), Torrents.parse(File(root, "stan/torrents/$id.torrent").readBytes()).trackers)
+    }
+
     @Test fun plikTorrent() {
         val e = engine()
         assertEquals("badtorrent", e.addFile("to nie jest torrent, tylko zwykły tekst".toByteArray()).getString("error"))
