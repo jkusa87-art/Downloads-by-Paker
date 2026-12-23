@@ -15,7 +15,7 @@
 
 **Downloads everything, fast.**
 
-Download manager: several connections for one file, resuming interrupted downloads, a queue, a speed limit, SHA-256 verification and adding many addresses at once. On Android it uses the system download manager.
+Download manager: several connections for one file, resuming interrupted downloads, a queue, a speed limit, SHA-256 verification and adding many addresses at once. On Android it uses the system download manager. On Windows and Linux also torrents (magnet links and .torrent files) and signing in to file services inside the program.
 
 ## 📥 Download
 
