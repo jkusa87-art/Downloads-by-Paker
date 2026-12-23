@@ -15,7 +15,7 @@
 
 **Downloads everything, fast.**
 
-Download manager: several connections for one file, resuming interrupted downloads, a queue, a speed limit, SHA-256 verification and adding many addresses at once. On Android it uses the system download manager. On Windows and Linux also torrents (magnet links and .torrent files) and signing in to file services inside the program.
+Download manager: several connections for one file, resuming interrupted downloads, a queue, a speed limit, SHA-256 verification and adding many addresses at once. On Android it uses the system download manager. Torrents (magnet links and .torrent files) work on Windows, Linux and Android 9 or newer. On a computer you can also sign in to file services inside the program.
 
 ## 📥 Download
 
