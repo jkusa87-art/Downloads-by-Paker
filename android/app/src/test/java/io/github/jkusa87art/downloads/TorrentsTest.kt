@@ -36,6 +36,8 @@ class TorrentsTest {
     private fun Torrents.item(id: String): JSONObject? = list().let { l -> (0 until l.length()).map { l.getJSONObject(it) }.find { it.getString("id") == id } }
     private fun Torrents.await(id: String, st: String) = wait("$id: $st (teraz: ${item(id)})") { item(id)?.takeIf { if (it.getString("status") == "error") throw AssertionError(it.toString()); it.getString("status") == st } }
     private fun engine(state: String = "stan") = Torrents(File(root, state), { out }, network = false)
+    /** Nadawca zwalnia, żeby zdążyć zatrzymać pobieranie w połowie (limit programu nie dotyczy adresów lokalnych). */
+    private fun slow(n: Int) = seeder.find(info.infoHash()).setUploadLimit(n)
     private val magnet get() = "magnet:?xt=urn:btih:" + info.infoHash().toHex() + "&dn=Paczka&x.pe=127.0.0.1:" + port
 
     @Before fun start() {
@@ -73,18 +75,18 @@ class TorrentsTest {
 
     @Test fun wznowieniePoPonownymStarcieIAnulowanie() {
         File(out, "Paczka").mkdirs(); File(out, "Paczka/moje.txt").writeText("nie ruszać")
-        val e = engine(); e.setOpts("{\"limit\":600000}")
+        val e = engine(); slow(600_000)
         val id = e.addMagnet(magnet).getString("id"); e.await(id, "choose"); e.choose(id, listOf(0, 1))
         wait("początek") { e.item(id)!!.getLong("got").takeIf { it > 400_000 } }
         e.close()
         val g = engine()
-        assertEquals("paused", g.item(id)!!.getString("status")); g.setOpts("{\"limit\":0}")
+        assertEquals("paused", g.item(id)!!.getString("status")); slow(0)
         assertTrue(g.act(id, "resume")); g.await(id, "done")
         val dir = File(out, "Paczka (1)")
         wait("pliki") { true.takeIf { File(dir, "Paczka/a.bin").let { it.isFile && it.readBytes().contentEquals(a) } && File(dir, "Paczka/b_ drugi/b_.bin").let { it.isFile && it.readBytes().contentEquals(b) } } }
         assertEquals("nie ruszać", File(out, "Paczka/moje.txt").readText())
         // plik .torrent zamiast linku nie ma adresu źródła: anulowanie w trakcie sprząta po sobie
-        g.setOpts("{\"limit\":300000}")
+        slow(300_000)
         val c = g.addMagnet(magnet).getString("id"); assertNotEquals(id, c); g.await(c, "choose"); g.choose(c, listOf(0, 1))
         wait("trzeci") { g.item(c)!!.getLong("got").takeIf { it > 50_000 } }
         g.setNetwork(false); assertTrue(g.item(c)!!.getBoolean("wait")); g.setNetwork(true)

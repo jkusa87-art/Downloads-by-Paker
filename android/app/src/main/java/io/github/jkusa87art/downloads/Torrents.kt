@@ -39,7 +39,8 @@ class Torrents(
     private val finished: (List<File>) -> Unit = {},
     private val changed: () -> Unit = {},
 ) {
-    class Entry(val name: String, val size: Long)
+    /** Plik torrenta; [n] to jego numer w opisie (puste wypełniacze nowszych torrentów pomijamy). */
+    class Entry(val name: String, val size: Long, val n: Int)
     class Item(val id: String) {
         var url = ""; var hash = ""; var name = "torrent"; var root = ""; var path = ""
         var size = 0L; var got = 0L; var status = "probing"; var error = ""
@@ -86,7 +87,7 @@ class Torrents(
             i.url = o.optString("url"); i.hash = o.optString("hash"); i.name = o.optString("name", "torrent"); i.root = o.optString("root"); i.path = o.optString("path")
             i.size = o.optLong("size"); i.got = o.optLong("got"); i.status = o.optString("status"); i.error = o.optString("error"); i.added = o.optLong("added"); i.done = o.optLong("done"); i.ask = o.optBoolean("ask")
             val f = o.optJSONArray("files") ?: JSONArray()
-            i.files = (0 until f.length()).map { Entry(f.getJSONObject(it).getString("name"), f.getJSONObject(it).getLong("size")) }
+            i.files = (0 until f.length()).map { f.getJSONObject(it).let { x -> Entry(x.getString("name"), x.getLong("size"), x.getInt("n")) } }
             val p = o.optJSONArray("pick") ?: JSONArray()
             i.pick = (0 until p.length()).map { p.getInt(it) }.filter { it in i.files.indices }
             if (i.status !in listOf("done", "error", "choose")) i.status = "paused"
@@ -100,7 +101,7 @@ class Torrents(
         for (i in items.values) a.put(
             JSONObject().put("id", i.id).put("url", i.url).put("hash", i.hash).put("name", i.name).put("root", i.root).put("path", i.path)
                 .put("size", i.size).put("got", i.got).put("status", i.status).put("error", i.error).put("added", i.added).put("done", i.done).put("ask", i.ask)
-                .put("files", JSONArray().also { f -> i.files.forEach { x -> f.put(JSONObject().put("name", x.name).put("size", x.size)) } })
+                .put("files", JSONArray().also { f -> i.files.forEach { x -> f.put(JSONObject().put("name", x.name).put("size", x.size).put("n", x.n)) } })
                 .put("pick", JSONArray().also { p -> i.pick.forEach { x -> p.put(x) } }),
         )
         val o = JSONObject().put("seed", seed).put("upLimit", upLimit).put("limit", limit).put("wifiOnly", wifiOnly)
@@ -261,12 +262,11 @@ class Torrents(
         try { desc(i).writeBytes(data) } catch (e: Exception) { fail(i, "disk"); return }
         synchronized(lock) {
             i.hash = ti.infoHash().toHex(); i.name = safe(ti.name())
-            i.files = (0 until fs.numFiles()).map { Entry(fs.filePath(it), fs.fileSize(it)) }
+            i.files = (0 until fs.numFiles()).filter { !fs.padFileAt(it) }.map { Entry(fs.filePath(it), fs.fileSize(it), it) }
             i.size = i.files.sumOf { it.size }; i.status = "choose"
         }
         save()
-        val real = i.files.indices.filter { !fs.padFileAt(it) }
-        if (real.size == 1 && !i.ask) choose(i.id, real)
+        if (i.files.size == 1 && !i.ask) choose(i.id, listOf(0))
         changed()
     }
 
@@ -299,7 +299,8 @@ class Torrents(
             p.torrentInfo = ti
             p.trackers = src.trackers; p.trackerTiers = src.trackerTiers; p.urlSeeds = src.urlSeeds; p.setDhtNodes(src.dhtNodes)
             p.savePath = i.root
-            p.filePriorities(Array(ti.numFiles()) { if (it in i.pick) Priority.DEFAULT else Priority.IGNORE })
+            val want = i.pick.map { i.files[it].n }.toSet()
+            p.filePriorities(Array(ti.numFiles()) { if (it in want) Priority.DEFAULT else Priority.IGNORE })
             // Android nie zapisze nazw ze znakami :*?"<>| – najpierw zmieniamy nazwy, potem pobieramy
             val fs = ti.files()
             // (w parametrach dodania, żeby po ponownym starcie rozpoznał to, co już pobrał)
