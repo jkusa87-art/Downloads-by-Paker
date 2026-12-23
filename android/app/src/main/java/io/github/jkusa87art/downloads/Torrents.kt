@@ -187,7 +187,7 @@ class Torrents(
     }
 
     fun addFile(data: ByteArray, ask: Boolean = false): JSONObject {
-        val ti = try { require(data.size in 21..(32 * 1024 * 1024)); parse(data).torrentInfo!! } catch (e: Throwable) { return result(null, "badtorrent") }
+        val ti = try { require(data.size in 21..(32 * 1024 * 1024)); info(parse(data)) } catch (e: Throwable) { return result(null, "badtorrent") }
         val i = synchronized(lock) {
             val h = ti.infoHash().toHex()
             if (items.values.any { it.hash == h && it.status != "done" && it.status != "error" }) return result(null, "dup")
@@ -213,7 +213,7 @@ class Torrents(
                     val s = session()
                     val data = describe(s, i.url, tmp) { i.probe === Thread.currentThread() }
                     if (i.probe !== Thread.currentThread()) return@Thread
-                    if (data != null) { i.probe = null; described(i, data, parse(data).torrentInfo ?: throw IllegalArgumentException("opis")); return@Thread }
+                    if (data != null) { i.probe = null; described(i, data, info(parse(data))); return@Thread }
                 }
             } catch (e: InterruptedException) { /* wstrzymane */
             } catch (e: Throwable) { if (i.probe === Thread.currentThread()) { i.probe = null; fail(i, if (e is LinkageError) "torrentlib" else "badtorrent") } }
@@ -287,8 +287,7 @@ class Torrents(
         if (i.status != "downloading" || i.handle != null) return
         val src = try { parse(desc(i).readBytes()) } catch (e: Throwable) { fail(i, "badtorrent"); return }
         try {
-            val ti = src.torrentInfo
-            if (ti == null) { fail(i, "badtorrent"); return }
+            val ti = info(src)
             if (i.root.isEmpty()) { // nie nadpisujemy cudzych plików o tej samej nazwie
                 val dir = downloads(); var name = i.name; var n = 1
                 while (File(dir, name).exists()) name = i.name + " (" + n++ + ")"
@@ -392,7 +391,7 @@ class Torrents(
     fun pauseAll() { synchronized(lock) { items.values.toList() }.forEach { if (it.live) act(it.id, "pause") else if (it.handle != null) act(it.id, "unseed") } }
 
     fun close() { // tylko w próbach: na telefonie sesja żyje razem z procesem
-        synchronized(lock) { items.values.toList() }.forEach { stopProbe(it) }
+        synchronized(lock) { items.values.toList() }.forEach { val t = it.probe; stopProbe(it); t?.join(5000) } // pytania o opis kończą się przed sesją
         exec.shutdown(); exec.awaitTermination(5, TimeUnit.SECONDS); session?.stop(); session = null; save()
     }
 
@@ -411,6 +410,8 @@ class Torrents(
             return AddTorrentParams(p)
         }
         private val BAD = Regex("[\\u0000-\\u001f\\u007f\"*:<>?\\\\|]")
+        /** Własna kopia opisu: ta z biblioteki wskazuje na pamięć parametrów i znika razem z nimi. */
+        fun info(p: AddTorrentParams) = TorrentInfo(org.libtorrent4j.swig.torrent_info(requireNotNull(p.swig().ti_ptr()) { "opis" }))
         fun safePart(s: String): String {
             var t = BAD.replace(s, "_").trimEnd('.', ' ')
             while (t.toByteArray().size > 200) t = t.substring(0, t.length - 1).let { c -> val e = s.substringAfterLast('.', ""); if (e.length in 1..5 && !c.endsWith(".$e")) c.dropLast(e.length + 2).trimEnd() + ".$e" else c }
