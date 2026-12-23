@@ -229,7 +229,8 @@ class Torrents(
     private fun describe(s: SessionManager, uri: String, tmp: File, wanted: () -> Boolean): ByteArray? {
         val p = AddTorrentParams.parseMagnetUri(uri); val hash = p.infoHashes.best
         p.savePath = tmp.path
-        p.flags = p.flags.and_(TorrentFlags.AUTO_MANAGED.inv()).and_(TorrentFlags.PAUSED.inv()).or_(TorrentFlags.UPLOAD_MODE).or_(TorrentFlags.STOP_WHEN_READY)
+        // dodany jako wstrzymany i dopiero wznowiony: inaczej STOP_WHEN_READY zatrzymuje go, zanim zapyta innych
+        p.flags = p.flags.and_(TorrentFlags.AUTO_MANAGED.inv()).or_(TorrentFlags.PAUSED).or_(TorrentFlags.UPLOAD_MODE).or_(TorrentFlags.STOP_WHEN_READY)
         val out = AtomicReference<ByteArray?>(null); val ready = CountDownLatch(1)
         val l = object : AlertListener {
             override fun types() = intArrayOf(AlertType.METADATA_RECEIVED.swig(), AlertType.SAVE_RESUME_DATA.swig(), AlertType.SAVE_RESUME_DATA_FAILED.swig())
@@ -238,13 +239,14 @@ class Torrents(
                     val h = (a as TorrentAlert<*>).handle(); if (!h.isValid || h.infoHash() != hash) return
                     if (a.type() == AlertType.METADATA_RECEIVED) h.saveResumeData(TorrentHandle.SAVE_INFO_DICT)
                     else { if (a is SaveResumeDataAlert) out.set(AddTorrentParams.writeResumeDataBuf(a.params())); ready.countDown() }
-                } catch (e: Throwable) { ready.countDown() }
+                } catch (e: Throwable) { org.libtorrent4j.Log.error("Opis torrenta", e); ready.countDown() }
             }
         }
         s.addListener(l)
         val ses = SessionHandle(s.swig()); var h: TorrentHandle? = null
         try {
             h = ses.addTorrent(p, ErrorCode(org.libtorrent4j.swig.error_code()))
+            h.resume()
             var n = 0
             while (n++ < 240 && wanted() && !ready.await(250, TimeUnit.MILLISECONDS)) { /* czekamy do minuty */ }
         } finally {
