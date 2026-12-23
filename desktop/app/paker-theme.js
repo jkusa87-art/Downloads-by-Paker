@@ -1,5 +1,5 @@
-/* Standard paska: w programach (Android, Windows, Linux) w prawym górnym rogu jest tylko ikona ustawień, a tryb i język są w ustawieniach.
-   W przeglądarce zostają: tryb, język i „dodaj do ulubionych”.
+/* Standard paska: w prawym górnym rogu jest tylko ikona ustawień (koło zębate), a tryb i język są w oknie ustawień.
+   W przeglądarce obok koła zębatego jest jeszcze „dodaj do ulubionych” (gwiazdka).
    Program z własnymi ustawieniami ustawia window.PakerProgramSettings = { mount(pole, zamknij) { …; return sprzątanie } }; obok „Ustawienia” jest wtedy zakładka „Ustawienia programu”.
    (Starszy sposób: window.PakerMoreSettings = funkcja – sam odnośnik otwierający okno programu.) */
 /* Paker: przełącznik motywu (jak w systemie / jasny / ciemny). Domyślnie „jak w systemie”.
@@ -66,7 +66,9 @@
     var h = Array.prototype.filter.call(document.querySelectorAll('body>header,body>div>header,#app>header,main>header'), function (e) { return e.offsetHeight > 0; })[0], r = h && h.getBoundingClientRect();
     /* Nagłówek: ikony na stałe na prawo od nazwy, w jednym poziomie z nią. Program bez nagłówka dostaje na telefonie własny pas. */
     root.classList.toggle('paker-head', !!h);
-    bar.style.top = (r && r.top >= 0 && r.top < 24 && r.height <= 84 ? Math.max(4, Math.round(r.top + (r.height - 36) / 2)) : 8) + 'px';
+    /* Wysoki nagłówek (dwuwierszowa nazwa albo wyszukiwarka pod nią): ikony w jednym poziomie z ikoną programu. */
+    if (r && r.height > 84) { var im = h.querySelector('img'), ir = im && im.offsetHeight && im.getBoundingClientRect(); if (ir && ir.top < 70) r = ir; }
+    bar.style.top = (r && r.top >= 0 && r.top < 70 && r.height <= 84 ? Math.max(4, Math.round(r.top + (r.height - 36) / 2)) : 8) + 'px';
     root.style.setProperty('--paker-bar-w', bar.offsetWidth + 'px');
   }
   function mount() {
@@ -223,7 +225,7 @@
     place();
   }
 
-  /* ───── ustawienia programu (tylko w programach, nie w przeglądarce): koło zębate z motywem i językiem ───── */
+  /* ───── ustawienia (wszędzie, także w przeglądarce): koło zębate z motywem i językiem ───── */
   var SET = {
     en: ['Settings', 'Program website', 'Close'], pl: ['Ustawienia', 'Strona programu', 'Zamknij'], de: ['Einstellungen', 'Programm-Website', 'Schließen'],
     fr: ['Paramètres', 'Site du programme', 'Fermer'], es: ['Ajustes', 'Sitio del programa', 'Cerrar'], it: ['Impostazioni', 'Sito del programma', 'Chiudi'],
@@ -305,7 +307,7 @@
     document.body.appendChild(sdlg); fit(); document.addEventListener('keydown', setKey, true);
   }
   function mountSettings() {
-    if (sbtn || inBrowser() || !bar) return;
+    if (sbtn || !bar) return;
     sbtn = document.createElement('button'); sbtn.id = 'paker-settings'; sbtn.type = 'button'; sbtn.setAttribute('data-notr', ''); sbtn.innerHTML = GEAR;
     var upd = function () { sbtn.title = sbtn.ariaLabel = setText(0); };
     upd(); sbtn.addEventListener('click', openSettings); bar.appendChild(sbtn);
