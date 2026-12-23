@@ -15,7 +15,7 @@
 
 **Pobierze wszystko, szybko.**
 
-Menedżer pobierania: kilka połączeń naraz dla jednego pliku, wznawianie przerwanych pobierań, kolejka, limit prędkości, weryfikacja sumy SHA-256 i dodawanie wielu adresów naraz. Na Androidzie korzysta z systemowego menedżera pobierań. Na Windows i Linuxie także torrenty (linki magnet i pliki .torrent) oraz logowanie do serwisów z plikami w oknie programu.
+Menedżer pobierania: kilka połączeń naraz dla jednego pliku, wznawianie przerwanych pobierań, kolejka, limit prędkości, weryfikacja sumy SHA-256 i dodawanie wielu adresów naraz. Na Androidzie korzysta z systemowego menedżera pobierań. Torrenty (linki magnet i pliki .torrent) działają na Windows, Linuxie i Androidzie 9 lub nowszym. Na komputerze także logowanie do serwisów z plikami w oknie programu.
 
 ## 📥 Pobierz
 
@@ -69,7 +69,7 @@ Menedżer pobierania z rodziny Paker.
 | Wstrzymywanie i wznawianie, także po restarcie | ✔ | — |
 | Kolejka i limit jednoczesnych pobierań | ✔ | ✔ (system) |
 | Limit prędkości | ✔ | — |
-| Torrenty: linki magnet i pliki .torrent | ✔ | — |
+| Torrenty: linki magnet i pliki .torrent | ✔ | ✔ (Android 9+) |
 | Serwisy z logowaniem w oknie programu | ✔ | — |
 | Weryfikacja SHA-256 | ✔ | — |
 | Wiele adresów naraz | ✔ | ✔ |
