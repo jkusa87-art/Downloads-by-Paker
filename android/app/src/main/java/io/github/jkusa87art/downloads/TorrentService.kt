@@ -39,7 +39,7 @@ object TorrentHub {
         val app = c.applicationContext
         @Suppress("DEPRECATION")
         val t = Torrents(
-            File(app.filesDir, "torrenty"), { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) },
+            File(app.filesDir, "torrenty"), { File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), PakerFolder.sub(app)).apply { mkdirs() } },
             finished = { l -> if (l.isNotEmpty()) MediaScannerConnection.scanFile(app, l.map { it.path }.toTypedArray(), null, null) },
             changed = { ui.post { service(app) } },
         )

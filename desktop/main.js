@@ -1,5 +1,7 @@
-const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, WebContentsView } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, net, WebContentsView } = require('electron');
 const path = require('path');
+let engineDir = null;
+const saveDir = require('./paker-folder')('Pobieranie i Torrent', 'Downloader and Torrent', { get: () => (engineDir ? engineDir.get() : ''), set: (d) => engineDir.set(d) }); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach
 const fs = require('fs');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
@@ -8,6 +10,9 @@ const createEngine = require('./engine.js');
 const createTorrents = require('./torrent.js');
 const createServices = require('./serwisy.js');
 const { Icons } = require('./icons.js');
+const createPreview = require('./podglad.js');
+const { createFeeds } = require('./kanaly.js');
+const X = require('./dodatki.js');
 const http = require('http');
 const https = require('https');
 const APP_URL = pathToFileURL(path.join(__dirname, 'app', 'index.html')).href;
@@ -81,7 +86,7 @@ else {
     if (!trusted(e) || !okName(name)) return null;
     const bytes = decodeB64(data, MAX_SAVE); if (!bytes) return null;
     const ext = path.extname(name).slice(1);
-    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }, { name: '*', extensions: ['*'] }] });
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(saveDir(), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }, { name: '*', extensions: ['*'] }] });
     if (r.canceled || !r.filePath || BAD_EXT.test(r.filePath)) return null;
     await fs.promises.writeFile(r.filePath, bytes);
     return { token: grant(r.filePath), name: path.basename(r.filePath) };
@@ -96,27 +101,89 @@ else {
   });
 
   /* ===================== pobieranie ===================== */
-  let dlEngine = null, torrents = null, services = null, icons = null;
+  let dlEngine = null, torrents = null, services = null, icons = null, preview = null, feeds = null;
+  /* ustawienia samego programu na komputerze: porządek w folderach, folder obserwowany, skanowanie */
+  const progFile = path.join(app.getPath('userData'), 'program.json');
+  const prog = { sort: false, watch: '', scan: true, lang: '', scans: {} };
+  try { const p = JSON.parse(fs.readFileSync(progFile, 'utf8')); for (const k of Object.keys(prog)) if (typeof p[k] === typeof prog[k] && p[k] !== null) prog[k] = p[k]; } catch (err) { /* pierwsze uruchomienie */ }
+  const saveProg = () => { try { fs.writeFileSync(progFile + '.tmp', JSON.stringify(prog)); fs.renameSync(progFile + '.tmp', progFile); } catch (err) { /* następnym razem */ } };
+  const tell = (st) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', st); };
+  const DIRS = { video: 'Filmy', audio: 'Muzyka', image: 'Zdjęcia', doc: 'Dokumenty', app: 'Programy', zip: 'Archiwa', other: 'Inne' };
+  function placeFor(dir, kind) { if (!prog.sort) return dir; const I = require(path.join(__dirname, 'app', 'i18n.js')); return path.join(dir, B.safeName(I.translator(I.pick(prog.lang, [app.getLocale()]))(DIRS[kind] || DIRS.other))); }
   const SITES = { mega: 'https://mega.io/', chomikuj: 'https://chomikuj.pl/', dropbox: 'https://www.dropbox.com/', onedrive: 'https://onedrive.live.com/', mediafire: 'https://www.mediafire.com/', pcloud: 'https://www.pcloud.com/', wetransfer: 'https://wetransfer.com/', archive: 'https://archive.org/' };
   const getIcons = () => { if (!icons) { const ses = session.fromPartition('ikony'); ses.setUserAgent(ses.getUserAgent().replace(/ (Electron|downloads-by-paker|Downloads by Paker)\/[\d.]+/gi, '')); icons = new Icons(path.join(app.getPath('userData'), 'ikony'), (u, o) => ses.fetch(u, o), () => { if (win && !win.isDestroyed()) win.webContents.send('svcState', { icons: true }); }, SITES); } return icons; };
-  const getTorrents = () => torrents || (torrents = createTorrents({ core: B, fs, path, stateDir: path.join(app.getPath('userData'), 'torrenty'), getDir: () => getEngine().list().dir, loadLib: async () => (await import('webtorrent')).default }));
-  const getServices = () => services || (services = createServices({ win, WebContentsView, session, shell, core: B, fs, path, getDir: () => getEngine().list().dir, onDone: (d) => getEngine().addDone(d), onState: (st) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', st); } }));
+  const getTorrents = () => torrents || (torrents = createTorrents({ core: B, fs, path, stateDir: path.join(app.getPath('userData'), 'torrenty'), getDir: () => getEngine().list().dir, place: placeFor, loadLib: async () => (await import('webtorrent')).default }));
+  engineDir = { get: () => getEngine().list().dir, set: (d) => getEngine().setDir(d || saveDir.standard()) };
+  const getServices = () => services || (services = createServices({ win, WebContentsView, session, shell, core: B, fs, path, getDir: (name) => placeFor(getEngine().list().dir, B.kindOf(name)), onDone: (d) => getEngine().addDone(d), onState: (st) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', st); } }));
   const engineOf = (id) => (id[0] === 't' ? getTorrents() : id[0] === 'w' ? getServices() : getEngine());
   /* „Otwórz za pomocą” na pliku .torrent i kliknięty link magnet */
   function addTorrentFile(p) { try { const st = fs.statSync(p); if (!st.isFile() || st.size > 32 * 1024 * 1024) return { ok: false, error: 'badtorrent' }; return getTorrents().add(fs.readFileSync(p)); } catch (err) { return { ok: false, error: 'badtorrent' }; } }
   function takeArgs(argv) { for (const a of (argv || []).slice(1, 20)) { if (B.isMagnet(a)) getTorrents().add(a); else if (/\.torrent$/i.test(a) && path.isAbsolute(a)) addTorrentFile(a); } }
   const getEngine = () => {
     if (dlEngine) return dlEngine;
-    dlEngine = createEngine({ core: B, fs, path, http, https, crypto, stateFile: path.join(app.getPath('userData'), 'downloads.json'), defaultDir: app.getPath('downloads') });
+    dlEngine = createEngine({ core: B, fs, path, http, https, crypto, stateFile: path.join(app.getPath('userData'), 'downloads.json'), defaultDir: saveDir.standard(), oldDir: app.getPath('downloads'), place: placeFor });
     return dlEngine;
   };
+  /* ---------- oglądanie w trakcie, kanały RSS, folder obserwowany, skan i zakończenie ---------- */
+  const getPreview = () => preview || (preview = createPreview({ http, crypto, source: (id, n) => getTorrents().media(id, n) }));
+  async function fetchLimited(u, max) { const r = await net.fetch(u, { signal: AbortSignal.timeout(30000), credentials: 'omit' }); if (!r.ok || !r.body) throw new Error('http' + r.status); const out = []; let n = 0; for await (const c of r.body) { n += c.length; if (n > max) throw new Error('size'); out.push(Buffer.from(c)); } return Buffer.concat(out); }
+  const text = (b) => { const m = /encoding=["']([\w-]+)/i.exec(b.subarray(0, 200).toString('latin1')); try { return new TextDecoder(m ? m[1] : 'utf-8').decode(b); } catch (err) { return b.toString('utf8'); } };
+  async function takeItem(i) {
+    if (B.isMagnet(i.url)) { const r = getTorrents().add(i.url, { all: true }); return r.ok || r.error === 'dup'; }
+    if (i.torrent) { const r = getTorrents().add(await fetchLimited(i.url, 32 * 1024 * 1024), { all: true }); return r.ok || r.error === 'dup'; }
+    const r = getEngine().add([i.url], '')[0]; return !!r && (r.ok || r.error === 'dup');
+  }
+  const getFeeds = () => feeds || (feeds = createFeeds({ core: B, fs, path, file: path.join(app.getPath('userData'), 'kanaly.json'), get: async (u) => text(await fetchLimited(u, 8 * 1024 * 1024)), download: takeItem }));
+  const watch = X.createWatch({ fs, path, add: addTorrentFile });
+  const after = X.createAfter((what) => tell({ after: what }));
+  const everything = () => getEngine().list().items.concat(getTorrents().list(), services ? services.list() : []);
+  let scanning = false, scanner = null; const began = Date.now();
+  async function scanDone() {
+    if (process.platform !== 'win32' || !prog.scan || scanning) return;
+    if (scanner == null) scanner = X.defender({ fs, path, env: process.env }); if (!scanner) return;
+    const i = everything().find((x) => x.status === 'done' && x.finished > began && prog.scans[x.id + ':' + x.finished] === undefined), t = i && engineOf(i.id).target(i.id); if (!i) return;
+    scanning = true; const k = i.id + ':' + i.finished; prog.scans[k] = t && t.file ? await X.scan(scanner, t.file) : '';
+    const keep = Object.keys(prog.scans).slice(-500); prog.scans = Object.fromEntries(keep.map((x) => [x, prog.scans[x]])); saveProg(); scanning = false;
+    if (prog.scans[k] === 'bad') tell({ threat: i.name });
+  }
+  app.whenReady().then(() => {
+    watch.set(prog.watch);
+    setInterval(() => { watch.look(); after.tick(everything()); scanDone().catch(() => { scanning = false; }); }, 3000);
+    setTimeout(() => getFeeds().refresh(), 15000); setInterval(() => getFeeds().refresh(), 5 * 60000);
+  });
+  ipcMain.handle('media', async (e, id, n) => { if (!trusted(e) || typeof id !== 'string' || !Number.isInteger(n)) return null; return getPreview().url(id, n).catch(() => null); });
+  /* zewnętrzny odtwarzacz: gotowy plik wprost, a pobierany przez krótką listę odtwarzania z adresem podglądu */
+  ipcMain.handle('mediaOpen', async (e, id, n) => {
+    if (!trusted(e) || typeof id !== 'string' || !Number.isInteger(n)) return false; const m = getTorrents().media(id, n); if (!m) return false;
+    if (m.path) return !(await shell.openPath(m.path)); const u = await getPreview().url(id, n).catch(() => null); if (!u) return false;
+    const f = path.join(app.getPath('temp'), 'paker-podglad.m3u8'); await fs.promises.writeFile(f, '#EXTM3U\n#EXTINF:-1,' + m.name.replace(/[\r\n]/g, ' ') + '\n' + u + '\n'); return !(await shell.openPath(f));
+  });
+  ipcMain.handle('feeds', async (e, a, x, y) => {
+    if (!trusted(e)) return null; const F = getFeeds();
+    if (a === 'add') return typeof x === 'string' && x.length <= 4096 ? F.add(x) : 'badurl';
+    if (a === 'remove') F.remove(x); else if (a === 'set') F.set(x, y); else if (a === 'take') return F.take(x, y); else if (a === 'refresh') await F.refresh(true);
+    return F.list();
+  });
+  const picked = new Set(); // foldery, które użytkownik sam wskazał w oknie systemowym
+  const askDir = async (from) => { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], defaultPath: from }); return r.canceled || !r.filePaths[0] ? '' : r.filePaths[0]; };
+  ipcMain.handle('progOpts', async (e, o) => {
+    if (!trusted(e) || !o || typeof o !== 'object') return false;
+    if (typeof o.sort === 'boolean') prog.sort = o.sort;
+    if (typeof o.scan === 'boolean') prog.scan = o.scan;
+    if (typeof o.lang === 'string') prog.lang = o.lang.slice(0, 5);
+    if (o.watch === false) prog.watch = ''; else if (o.watch === true) prog.watch = (await askDir(prog.watch || app.getPath('downloads'))) || prog.watch;
+    if (typeof o.after === 'string') after.set(o.after);
+    watch.set(prog.watch); saveProg(); return true;
+  });
+  ipcMain.handle('pickDir', async (e) => { if (!trusted(e)) return ''; const d = await askDir(getEngine().list().dir); if (d) picked.add(d); return d; });
+  ipcMain.handle('afterGo', (e, what) => { if (!trusted(e)) return false; if (what === 'quit') { app.quit(); return true; } return X.power(what); });
   app.whenReady().then(() => { getEngine(); if (!getTorrents().hadLimit()) getTorrents().setOpts({ limit: getEngine().list().opts.limit }); speed(); setInterval(speed, 5000); takeArgs(process.argv); });
   /* zwykłe pobierania i torrenty mają te same limity, także te z harmonogramu */
   let sped = -1; const speed = (force) => { const n = getTorrents().speedNow().limit; if (n !== sped || force === true) { sped = n; getEngine().setOpts({ limit: n }); } };
   ipcMain.handle('dlList', (e) => {
     if (!trusted(e)) return null;
-    const l = getEngine().list(); l.items = l.items.concat(getTorrents().list(), services ? services.list() : []);
-    Object.assign(l.opts, getTorrents().opts, { conns: l.opts.conns, torConns: getTorrents().opts.conns, slow: getTorrents().speedNow().slow, nets: Object.keys(require('os').networkInterfaces()), magnet: app.isDefaultProtocolClient('magnet') }); return l;
+    const l = getEngine().list(); l.items = l.items.concat(getTorrents().list(), services ? services.list() : []); for (const i of l.items) if (i.status === 'done') i.scan = prog.scans[i.id + ':' + i.finished];
+    Object.assign(l.opts, getTorrents().opts, { conns: l.opts.conns, torConns: getTorrents().opts.conns, slow: getTorrents().speedNow().slow, nets: Object.keys(require('os').networkInterfaces()), magnet: app.isDefaultProtocolClient('magnet'), sort: prog.sort, watch: prog.watch, scan: prog.scan, canScan: process.platform === 'win32', canPower: ['win32', 'linux'].includes(process.platform), after: after.get() }); return l;
   });
   ipcMain.handle('dlTorrents', async (e) => {
     if (!trusted(e)) return [];
@@ -124,7 +191,7 @@ else {
     return r.canceled ? [] : r.filePaths.slice(0, 20).map(addTorrentFile);
   });
   ipcMain.handle('dlTorrentData', (e, data) => (trusted(e) && data instanceof Uint8Array && data.length <= 32 * 1024 * 1024 ? getTorrents().add(Buffer.from(data)) : null));
-  ipcMain.handle('dlChoose', (e, id, pick) => (trusted(e) && typeof id === 'string' ? getTorrents().choose(id, pick) : false));
+  ipcMain.handle('dlChoose', (e, id, pick, dir) => (trusted(e) && typeof id === 'string' ? getTorrents().choose(id, pick, picked.has(dir) ? dir : '') : false));
   ipcMain.handle('dlMagnet', (e, on) => { if (!trusted(e)) return false; return on ? app.setAsDefaultProtocolClient('magnet') : app.removeAsDefaultProtocolClient('magnet'); });
   ipcMain.handle('svcOpen', (e, url) => (trusted(e) && typeof url === 'string' ? getServices().open(url) : false));
   ipcMain.on('svcPlace', (e, b) => { if (trusted(e) && services) services.place(b); });
@@ -150,7 +217,7 @@ else {
     if (r.canceled || !r.filePaths[0]) return false;
     return getEngine().setDir(r.filePaths[0]);
   });
-  app.on('before-quit', () => { try { if (services) services.stopAll(); if (torrents) torrents.stopAll(); if (dlEngine) dlEngine.stopAll(); } catch (x) { /* zamykanie */ } });
+  app.on('before-quit', () => { try { if (preview) preview.stop(); if (services) services.stopAll(); if (torrents) torrents.stopAll(); if (dlEngine) dlEngine.stopAll(); } catch (x) { /* zamykanie */ } });
 
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => { cb(false) });

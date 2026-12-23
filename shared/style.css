@@ -191,3 +191,11 @@ html,body{height:100%}body{overflow:hidden}
 .tile i.real{background:#fff!important;padding:4px;box-sizing:border-box;border:1px solid var(--line)}
 .sec .chk{margin:8px 0}.sec p.note{margin:6px 0 0}.sec .two+.two,.sec .chk+.two{margin-top:6px}
 input[type=time]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--txt)}
+
+/* 0.5: odtwarzacz, podpowiedzi, kanały RSS, akcja po zakończeniu */
+.dl .why{font-size:12px;margin-top:5px;padding-left:8px;border-left:3px solid var(--warn);color:var(--txt)}.dl .why.bad{border-color:var(--bad);color:var(--bad);font-weight:600}
+.lhead select{width:auto;padding:5px 8px;border-radius:99px}.aft{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);white-space:nowrap}.aft[hidden]{display:none}
+#dlg .box.wide{width:min(960px,100%)}#plV{width:100%;max-height:62vh;background:#000;border-radius:10px;min-height:180px}#dlg .box .note{padding:0;margin:0}
+.dirrow{align-items:center;flex-wrap:nowrap}.dirrow .note{white-space:nowrap}
+#pgRss .lead{margin:0}.feed{border-bottom:1px solid var(--line);padding:6px 0}.feed:last-child{border:0}.feed summary{cursor:pointer;padding:6px 0}.feed summary .note{padding:0 10px}.feed .row{margin:6px 0 8px;align-items:center}.feed .row input[type=text]{flex:1;min-width:180px;width:auto}
+.fi{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid var(--line)}.fi span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fi em{font-style:normal;color:var(--mut);font-size:12px;white-space:nowrap}

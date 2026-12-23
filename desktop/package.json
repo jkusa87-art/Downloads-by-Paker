@@ -1,6 +1,6 @@
 {
   "name": "downloads-by-paker",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Downloader and Torrent by Paker — downloads everything, fast",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",
@@ -20,14 +20,17 @@
     "productName": "Downloads by Paker",
     "files": [
       "main.js",
-      "preload.js",
+      "paker-folder.js", "preload.js",
       "app/**/*",
       "build/icon.png",
       "icon.png",
       "engine.js",
       "torrent.js",
       "serwisy.js",
-      "icons.js"
+      "icons.js",
+      "podglad.js",
+      "kanaly.js",
+      "dodatki.js"
     ],
     "win": {
       "target": "dir",

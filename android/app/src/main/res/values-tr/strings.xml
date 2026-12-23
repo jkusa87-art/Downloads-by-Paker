@@ -2,7 +2,7 @@
     <string name="app_name">İndirme ve Torrent by Paker</string>
     <string name="share_title">Paylaş</string>
     <string name="save_failed">Dosya kaydedilemedi</string>
-    <string name="saved">İndirilenler’de “Downloads by Paker” klasörüne kaydedildi</string>
+    <string name="saved">Kaydedildi: %s</string>
     <string name="share_failed">Paylaşılamadı</string>
     <string name="no_app">Bu adresi açacak uygulama yok</string>
     <string name="torrents">Torrentler</string>

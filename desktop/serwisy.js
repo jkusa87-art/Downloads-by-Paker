@@ -11,7 +11,7 @@ module.exports = function createServices(deps) {
   ses.setPermissionCheckHandler((wc, p) => p === 'clipboard-sanitized-write');
 
   ses.on('will-download', (e, d, wc) => {
-    const dir = getDir(); try { fs.mkdirSync(dir, { recursive: true }); } catch (x) { /* błąd pokaże pobieranie */ }
+    const dir = getDir(d.getFilename()); try { fs.mkdirSync(dir, { recursive: true }); } catch (x) { /* błąd pokaże pobieranie */ }
     const busy = new Set(Array.from(live.values()).map((i) => i.path));
     const name = core.uniqueName(core.safeName(d.getFilename(), 'download'), (n) => exists(path.join(dir, n)) || busy.has(path.join(dir, n)));
     const page = core.parseUrl(d.getURL()) ? d.getURL() : (wc && !wc.isDestroyed() && core.parseUrl(wc.getURL()) ? wc.getURL() : 'https://pakersoft.com/');

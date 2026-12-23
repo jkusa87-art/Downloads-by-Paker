@@ -2,7 +2,7 @@
     <string name="app_name">Download e Torrent by Paker</string>
     <string name="share_title">Condividi</string>
     <string name="save_failed">Impossibile salvare il file</string>
-    <string name="saved">Salvato in Download, cartella “Downloads by Paker”</string>
+    <string name="saved">Salvato in %s</string>
     <string name="share_failed">Impossibile condividere</string>
     <string name="no_app">Nessuna app può aprire questo indirizzo</string>
     <string name="torrents">Torrent</string>

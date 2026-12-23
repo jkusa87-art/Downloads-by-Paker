@@ -5,7 +5,7 @@ const UA = 'PakerDownloads/0.2 (+https://pakersoft.com/)';
 const KNOWN = new Set(['badurl', 'redirect', 'downgrade', 'timeout', 'disk', 'short', 'badresp', 'sha', 'toolarge']);
 
 module.exports = function createEngine(deps) {
-  const { core, fs, path, http, https, crypto, stateFile, defaultDir, onChange } = deps;
+  const { core, fs, path, http, https, crypto, stateFile, defaultDir, onChange } = deps, place = deps.place || ((d) => d);
   const fsp = fs.promises;
   const opts = { conns: 4, active: 3, limit: 0 };
   let dir = defaultDir;
@@ -34,7 +34,7 @@ module.exports = function createEngine(deps) {
     if (!stateFile) return;
     let d; try { d = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (e) { return; }
     if (!d || typeof d !== 'object') return;
-    if (typeof d.dir === 'string' && d.dir) dir = d.dir;
+    if (typeof d.dir === 'string' && d.dir && d.dir !== deps.oldDir) dir = d.dir; // dawny domyślny folder (samo Pobrane) zmienia się na Pulpit/Paker/…
     if (d.opts) setOpts(d.opts);
     for (const i of Array.isArray(d.items) ? d.items : []) {
       if (!i || typeof i.id !== 'string' || !core.parseUrl(i.url)) continue;
@@ -149,10 +149,11 @@ module.exports = function createEngine(deps) {
       if (!fresh && (p.size !== item.size || (item.etag && p.etag && item.etag !== p.etag) || !exists(item.path + '.part'))) fresh = true;
       if (fresh) {
         try { await fsp.rm(item.path + '.part', { force: true }); } catch (e) { /* brak */ }
-        try { await fsp.mkdir(dir, { recursive: true }); } catch (e) { throw err('disk'); }
-        item.dir = dir;
-        const taken = (n) => exists(path.join(dir, n)) || exists(path.join(dir, n) + '.part') || Array.from(items.values()).some((o) => o !== item && o.dir === dir && o.name === n && o.status !== 'error');
-        item.name = core.uniqueName(p.name, taken); item.path = path.join(dir, item.name);
+        const to = place(dir, core.kindOf(p.name));
+        try { await fsp.mkdir(to, { recursive: true }); } catch (e) { throw err('disk'); }
+        item.dir = to;
+        const taken = (n) => exists(path.join(to, n)) || exists(path.join(to, n) + '.part') || Array.from(items.values()).some((o) => o !== item && o.dir === to && o.name === n && o.status !== 'error');
+        item.name = core.uniqueName(p.name, taken); item.path = path.join(to, item.name);
         item.size = p.size; item.ranges = p.ranges; item.etag = p.etag; item.got = 0;
         item.segs = p.ranges ? core.planSegments(p.size, opts.conns) : [{ s: 0, e: p.size > 0 ? p.size - 1 : Number.MAX_SAFE_INTEGER, pos: 0 }];
       }

@@ -1,14 +1,14 @@
-# Pobieranie i Torrent by Paker 0.4.0
+# Pobieranie i Torrent by Paker 0.5.0
 
-**Torrenty (komputer i Android):**
-- dowolne limity pobierania i wysyłania, w KB/s lub MB/s
-- tryb wolny: jeden przycisk albo harmonogram z godzinami i dniami
-- kolejka: ile torrentów pobierać naraz; po ponownym uruchomieniu wracają same
-- udostępnianie do wybranej proporcji lub przez wybrany czas, z licznikiem wysłanych danych
-- pobieranie po kolei, żeby film obejrzeć wcześniej
-- liczba połączeń, port, UPnP, DHT, szyfrowanie
-- na komputerze: torrenty stają, gdy zniknie wybrane połączenie, np. VPN
+**Komputer:**
+- **Oglądaj w trakcie pobierania.** Przycisk „Odtwórz” przy filmie lub muzyce z torrenta, w programie albo w odtwarzaczu na komputerze
+- **Kanały RSS i podcasty:** nowości na liście, a program może pobierać je sam, także tylko z wybranymi słowami
+- **Porządek w plikach:** układanie w folderach Filmy, Muzyka, Programy… i wybór rodzaju na liście
+- **Folder obserwowany:** zapisany w nim plik .torrent sam trafia na listę
+- **Bezpieczeństwo:** pobrane programy sprawdza Microsoft Defender
+- **Po zakończeniu** komputer może się uśpić albo wyłączyć
+- **Podpowiedzi,** dlaczego torrent stoi, i ostrzeżenie o braku miejsca przed startem
 
-**Serwisy:** przycisk „Wszystkie serwisy”, oryginalne ikony i strona serwisu na całą szerokość okna.
+**Folder zapisu:** domyślnie `Pulpit\Paker\Pobieranie i Torrent` (na telefonie `Pobrane/Paker/Pobieranie i Torrent`). Zaczęte pobierania zostają tam, gdzie są.
 
-**Torrents (computer and Android):** custom speed limits, slow mode with a schedule, queue, seeding limits, in-order download, connection settings; on the computer torrents stop when the chosen connection (e.g. VPN) drops. **Services:** an “All services” button, original icons and full-width pages.
+**Computer:** play torrents while they download, RSS channels with automatic downloads, sorting into folders, a watched folder, Microsoft Defender checks, sleep or shut down when finished, and hints why a torrent is not moving. **Save folder:** `Desktop\Paker\Downloader and Torrent` by default (phone: `Downloads/Paker/Downloader and Torrent`).

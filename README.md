@@ -72,6 +72,12 @@ Menedżer pobierania z rodziny Paker.
 | Torrenty: linki magnet i pliki .torrent | ✔ | ✔ (Android 9+) |
 | Torrenty: limity, tryb wolny z harmonogramem, kolejka, proporcja udostępniania | ✔ | ✔ (Android 9+) |
 | Serwisy z logowaniem w oknie programu | ✔ | — |
+| Oglądanie i słuchanie torrentów w trakcie pobierania | ✔ | — |
+| Kanały RSS z automatycznym pobieraniem | ✔ | — |
+| Układanie w folderach: Filmy, Muzyka, Programy… | ✔ | — |
+| Folder obserwowany na pliki .torrent | ✔ | — |
+| Sprawdzanie programów w Microsoft Defender | ✔ (Windows) | — |
+| Po zakończeniu: uśpij albo wyłącz komputer | ✔ | — |
 | Weryfikacja SHA-256 | ✔ | — |
 | Wiele adresów naraz | ✔ | ✔ |
 

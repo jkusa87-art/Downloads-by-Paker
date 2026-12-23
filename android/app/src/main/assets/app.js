@@ -17,10 +17,12 @@
   document.title = NAME;
   if (android && window.PakerAndroid.setLang) window.PakerAndroid.setLang(LANG);
 
-  const ERRS = { badurl: 'Nieprawidłowy adres', redirect: 'Błędne lub zbyt liczne przekierowania', downgrade: 'Przekierowanie z https na http zablokowane', timeout: 'Przekroczono czas oczekiwania', disk: 'Błąd zapisu na dysku', short: 'Serwer przerwał transfer', badresp: 'Nieoczekiwana odpowiedź serwera', sha: 'Suma SHA-256 się nie zgadza – plik odrzucony', net: 'Błąd sieci', badtorrent: 'Nieprawidłowy plik lub link torrent', torrentlib: 'Nie udało się uruchomić obsługi torrentów' };
+  const ERRS = { badurl: 'Nieprawidłowy adres', redirect: 'Błędne lub zbyt liczne przekierowania', downgrade: 'Przekierowanie z https na http zablokowane', timeout: 'Przekroczono czas oczekiwania', disk: 'Błąd zapisu na dysku', short: 'Serwer przerwał transfer', badresp: 'Nieoczekiwana odpowiedź serwera', sha: 'Suma SHA-256 się nie zgadza – plik odrzucony', net: 'Błąd sieci', badtorrent: 'Nieprawidłowy plik lub link torrent', torrentlib: 'Nie udało się uruchomić obsługi torrentów', space: 'Za mało miejsca na dysku' };
   const STATUS = { queued: 'W kolejce', probing: 'Sprawdzanie…', downloading: 'Pobieranie', paused: 'Wstrzymane', verifying: 'Sprawdzanie sumy…', done: 'Gotowe', error: 'Błąd', choose: 'Wybierz pliki' };
   const errText = (c) => { const m = /^http(\d{3})$/.exec(c || ''); return m ? T('Serwer zwrócił błąd {code}', { code: m[1] }) : T(ERRS[c] || 'Błąd sieci'); };
 
+  const KINDS = { '': 'Wszystkie rodzaje', video: 'Filmy', audio: 'Muzyka', image: 'Zdjęcia', doc: 'Dokumenty', app: 'Programy', zip: 'Archiwa', other: 'Inne' };
+  let kind = '';
   let hidden = new Set(store.get('hidden', []));
   const hide = (ids) => { for (const x of ids) hidden.add(x); store.set('hidden', Array.from(hidden).slice(-500)); };
   let state = { items: [], dir: '', opts: { conns: 4, active: 3, limit: 0 } }, filter = 'all';
@@ -40,7 +42,7 @@
     <div class="sp"></div>
     <select id="lang" style="width:auto" aria-label="${T('Język')}">${Object.keys(I.NAMES).map((c) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${I.NAMES[c]}</option>`).join('')}</select>
   </header>
-  ${desktop ? `<nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="list">${T('Pobieranie')}</button><button class="mtab" role="tab" data-tab="svc">${T('Serwisy')}</button></nav>` : ''}
+  ${desktop ? `<nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="list">${T('Pobieranie')}</button><button class="mtab" role="tab" data-tab="svc">${T('Serwisy')}</button><button class="mtab" role="tab" data-tab="rss">${T('Kanały RSS')}</button></nav>` : ''}
   <div class="wrap" id="pgList">
     ${supported ? '' : `<div class="note warnbox">${T('Pobieranie jest dostępne w programie na komputer i na Androidzie – przeglądarka nie pozwala zapisywać plików z dowolnych adresów.')}</div>`}
     <div class="addbar"${supported ? '' : ' hidden'}>
@@ -50,8 +52,8 @@
     </div>
     ${desktop ? `<details class="more"><summary>${T('Suma SHA-256 (opcjonalnie, dla jednego pliku)')}</summary><input type="text" id="uSha" spellcheck="false" autocomplete="off" aria-label="SHA-256"></details>` : ''}
     <div class="lhead"${supported ? '' : ' hidden'}>
-      <span class="chips" role="tablist"><button class="chip on" data-f="all">${T('Wszystkie')}</button><button class="chip" data-f="active">${T('W toku')}</button><button class="chip" data-f="done">${T('Gotowe')}</button></span>
-      <span class="note" id="dSum"></span><span class="sp"></span>${torrents ? `<button class="btn sm" id="bSlow" aria-pressed="false" title="${T('Wolniejsze pobieranie i wysyłanie, żeby internet działał płynnie')}">🐢 ${T('Tryb wolny')}</button>` : ''}
+      <span class="chips" role="tablist"><button class="chip on" data-f="all">${T('Wszystkie')}</button><button class="chip" data-f="active">${T('W toku')}</button><button class="chip" data-f="done">${T('Gotowe')}</button></span><select id="fKind" aria-label="${T('Rodzaj')}" title="${T('Rodzaj')}">${Object.entries(KINDS).map(([k, t]) => `<option value="${k}">${T(t)}</option>`).join('')}</select>
+      <span class="note" id="dSum"></span><span class="sp"></span>${torrents ? `<button class="btn sm" id="bSlow" aria-pressed="false" title="${T('Wolniejsze pobieranie i wysyłanie, żeby internet działał płynnie')}">🐢 ${T('Tryb wolny')}</button>` : ''}${desktop ? `<label class="aft" id="aftBox" hidden>${T('Po zakończeniu:')} <select id="aft"><option value="">${T('nic nie rób')}</option><option value="quit">${T('zamknij program')}</option><option value="sleep">${T('uśpij komputer')}</option><option value="off">${T('wyłącz komputer')}</option></select></label>` : ''}
       <button class="btn sm" id="bOpenDir">${T(android ? 'Otwórz folder Pobrane' : 'Otwórz folder')}</button><button class="btn sm" id="bClear">${T('Wyczyść gotowe')}</button></div>
     <div class="lbox"${supported ? '' : ' hidden'}><div id="dlist" aria-live="off"></div>
       <div class="hint" id="dEmpty"><img src="icon.png" alt="" width="84" height="84"><b>${T('Lista jest pusta')}</b><span>${desktop ? T('Wklej adres u góry albo przeciągnij tu plik .torrent.') : torrents ? T('Wklej adres u góry albo otwórz plik .torrent.') : T('Brak pobierań. Dodaj adres powyżej.')}</span></div></div>
@@ -64,6 +66,10 @@
     <div id="svcView" hidden><div class="svcbar"><button class="btn all" data-n="close">${svg('back')} ${T('Wszystkie serwisy')}</button><button class="btn ico" data-n="back" title="${T('Wstecz')}" aria-label="${T('Wstecz')}">${svg('prev')}</button><button class="btn ico" data-n="reload" title="${T('Odśwież')}" aria-label="${T('Odśwież')}">${svg('reload')}</button>
       <span class="addr" id="svcAddr"></span><button class="btn ico" data-n="browser" title="${T('Otwórz w przeglądarce')}" aria-label="${T('Otwórz w przeglądarce')}">${svg('out')}</button></div><div id="svcArea"><span class="note">${T('Wczytywanie strony…')}</span></div></div>
   </div>` : ''}
+  ${desktop ? `<div class="wrap" id="pgRss" hidden>
+    <p class="lead">${T('Dodaj adres kanału RSS albo podcastu. Nowości zobaczysz na liście, a program może pobierać je sam.')}</p>
+    <form class="addbar" id="rssForm"><input type="text" id="rssUrl" spellcheck="false" autocomplete="off" placeholder="${T('Adres kanału RSS')}" aria-label="${T('Adres kanału RSS')}"><button class="btn pri">${T('Dodaj kanał')}</button><button type="button" class="btn" id="rssNow">${T('Sprawdź teraz')}</button></form>
+    <div class="lbox" id="rssList"></div></div>` : ''}
   ${supported ? '' : `<div class="foot">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div>`}`;
 
   const setOpts = async (o) => { if (desktop) await window.paker.dlOpts(o); else window.PakerAndroid.dlOpts(JSON.stringify(o)); await refresh(); };
@@ -91,7 +97,17 @@
 
   /* ---------- lista ---------- */
   const rows = new Map();
-  const visible = (i) => filter === 'all' || (filter === 'done' ? i.status === 'done' : i.status !== 'done');
+  const kindOf = (i) => i.kindName || (i.files && i.files.length ? D.kindOf(i.files.slice().sort((a, b) => b.size - a.size)[0].name) : D.kindOf(i.name));
+  const visible = (i) => (!kind || kindOf(i) === kind) && (filter === 'all' || (filter === 'done' ? i.status === 'done' : i.status !== 'done'));
+  /* dlaczego stoi: podpowiedź po minucie bez postępu */
+  const still = new Map();
+  function why(i) {
+    if (i.kind !== 'torrent' || i.wait || !(i.status === 'downloading' || i.status === 'probing') || i.speed > 1024) { still.delete(i.id); return ''; }
+    if (!still.has(i.id)) still.set(i.id, Date.now()); if (Date.now() - still.get(i.id) < 60000) return '';
+    if (navigator.onLine === false) return T('Brak internetu.');
+    if (!i.peers) return T('Nikt teraz tego nie udostępnia. Zostaw na liście: pobieranie ruszy samo, gdy ktoś się pojawi.');
+    return T('Źródła są, ale nic nie wysyłają. Zwykle pomaga poczekać; sprawdź też limit prędkości i zaporę.');
+  }
   const live = (s) => s === 'downloading' || s === 'probing' || s === 'verifying';
   function actions(i) {
     const b = [];
@@ -99,6 +115,7 @@
       if (live(i.status) || i.status === 'queued') b.push(['pause', 'Wstrzymaj']);
       if (i.status === 'paused' || i.status === 'error') b.push(['resume', 'Wznów']);
     }
+    if (desktop && i.play && i.play.length) b.push(['play', i.status === 'done' ? '▶ Odtwórz' : '▶ Oglądaj już teraz']);
     if (i.status === 'choose') b.push(['choose', 'Wybierz pliki']);
     if (i.seeding) b.push(['unseed', 'Zakończ udostępnianie']);
     if (desktop && i.status === 'done') b.push(['show', 'Pokaż w folderze']);
@@ -114,8 +131,8 @@
       let r = rows.get(i.id);
       if (!r) {
         const el = document.createElement('div'); el.className = 'dl';
-        el.innerHTML = '<div class="top"><b class="nm"></b><span class="st"></span></div><div class="pbar"><i></i></div><div class="meta"></div><div class="row acts"></div>';
-        r = { el, sig: '', nm: $('.nm', el), st: $('.st', el), bar: $(".pbar i", el), meta: $('.meta', el), acts: $('.acts', el) }; rows.set(i.id, r);
+        el.innerHTML = '<div class="top"><b class="nm"></b><span class="st"></span></div><div class="pbar"><i></i></div><div class="meta"></div><div class="why" hidden></div><div class="row acts"></div>';
+        r = { el, sig: '', nm: $('.nm', el), st: $('.st', el), bar: $(".pbar i", el), meta: $('.meta', el), why: $('.why', el), acts: $('.acts', el) }; rows.set(i.id, r);
         r.acts.onclick = (e) => { const bt = e.target.closest('button'); if (bt) doAct(i.id, bt.dataset.a); };
       }
       r.nm.textContent = i.name; r.nm.title = i.url;
@@ -128,13 +145,16 @@
       if (i.status === 'downloading') { parts.push(D.fmtSpeed(i.speed)); if (i.size > 0) parts.push(D.fmtEta(i.size - i.got, i.speed)); if (i.conns > 1) parts.push('×' + i.conns); }
       if (i.kind === 'torrent' && i.sent > 0 && i.size > 0) parts.push(T('Wysłano: {n}', { n: D.fmtBytes(i.sent) }) + ' (' + (i.sent / i.size).toFixed(2) + ')');
       if (i.kind === 'torrent' && (live(i.status) || i.seeding)) { parts.push(T('Źródła: {n}', { n: i.peers || 0 })); if (i.up > 0) parts.push('↑ ' + D.fmtSpeed(i.up)); }
+      if (i.scan === 'ok') parts.push('✔ ' + T('sprawdzone antywirusem'));
       r.meta.textContent = parts.join(' · ');
+      const w = i.scan === 'bad' ? T('Windows Defender znalazł w tym pliku zagrożenie. Nie otwieraj go i usuń z dysku.') : why(i); r.why.hidden = !w; r.why.textContent = w; r.why.classList.toggle('bad', i.scan === 'bad');
       const sig = actions(i).map((a) => a[0]).join(',');
       if (sig !== r.sig) { r.sig = sig; r.acts.innerHTML = actions(i).map((a) => `<button class="btn sm" data-a="${a[0]}">${T(a[1])}</button>`).join(''); }
       if (prev ? prev.nextSibling !== r.el : host.firstChild !== r.el) host.insertBefore(r.el, prev ? prev.nextSibling : host.firstChild);
       prev = r.el;
     }
     $('#dEmpty').hidden = list.length > 0;
+    if (desktop) { const o = state.opts || {}; $('#aftBox').hidden = !state.items.some((i) => i.status !== 'done' && i.status !== 'error') && !o.after; for (const x of $('#aft').options) if (x.value === 'sleep' || x.value === 'off') x.hidden = !o.canPower; if (document.activeElement !== $('#aft')) $('#aft').value = o.after || ''; }
     const act = state.items.filter((i) => live(i.status)), sp = act.reduce((a, i) => a + (i.speed || 0), 0);
     if ($('#bSlow')) { const o = state.opts || {}; $('#bSlow').classList.toggle('on', !!o.slow); $('#bSlow').setAttribute('aria-pressed', String(!!o.slow)); }
     $('#dSum').textContent = act.length ? T('Pobieranie') + ': ' + act.length + ' · ' + D.fmtSpeed(sp) : '';
@@ -144,6 +164,7 @@
     try { const s = await api.list(); if (s && Array.isArray(s.items)) { if (android) s.items = s.items.filter((i) => !hidden.has(i.id)); state = Object.assign(state, s); render(); } } catch (e) { /* następna próba za chwilę */ }
   }
   async function doAct(id, a) {
+    if (a === 'play') { const i = state.items.find((x) => x.id === id); if (i) player(i); return; }
     if (a === 'choose') { const i = state.items.find((x) => x.id === id); if (i) chooseFiles(i); return; }
     try { await api.act(id, a); } catch (e) { /* element zniknął */ }
     refresh();
@@ -157,17 +178,32 @@
     function close() { document.removeEventListener('keydown', key); el.remove(); place(); if (onClose) onClose(); }
     el.addEventListener('mousedown', (e) => { if (e.target === el) close(); }); return { el, close };
   }
+  /* odtwarzacz: film albo nagranie jeszcze w trakcie pobierania */
+  function player(i) {
+    const many = i.play.length > 1;
+    const d = dialog(`<h3>${esc(i.name)}</h3>${many ? `<select id="plSel" aria-label="${T('Wybierz pliki')}">${i.play.map((p) => `<option value="${p.n}">${esc(p.name)}</option>`).join('')}</select>` : ''}
+      <video id="plV" controls autoplay playsinline></video><p class="note" id="plMsg">${i.status === 'done' ? '' : T('Początek może chwilę się wczytywać. Przewijanie do przodu też działa, tylko trzeba poczekać.')}</p>
+      <div class="row end"><button class="btn" data-x="ext">${T('Otwórz w odtwarzaczu na komputerze')}</button><button class="btn pri" data-x="no">${T('Zamknij')}</button></div>`, () => { v.pause(); v.removeAttribute('src'); v.load(); });
+    d.el.firstChild.classList.add('wide'); const v = $('#plV', d.el), cur = () => (many ? +$('#plSel', d.el).value : i.play[0].n);
+    const load = async () => { const u = await window.paker.media(i.id, cur()); if (u) { v.src = u; v.play().catch(() => {}); } else $('#plMsg', d.el).textContent = T('Tego pliku nie da się teraz odtworzyć.'); };
+    v.onerror = () => { if (v.getAttribute('src')) $('#plMsg', d.el).textContent = T('Tego formatu program nie odtworzy. Otwórz go w odtwarzaczu na komputerze, na przykład VLC.'); };
+    if (many) $('#plSel', d.el).onchange = load; $('[data-x=no]', d.el).onclick = d.close;
+    $('[data-x=ext]', d.el).onclick = async () => { v.pause(); if (!await window.paker.mediaOpen(i.id, cur())) toast(T('Nie znaleziono odtwarzacza dla tego pliku')); };
+    load();
+  }
   function chooseFiles(i) {
     const first = !store.get('torrent-info', false);
     const d = dialog(`<h3>${esc(i.name)}</h3><label class="chk all"><input type="checkbox" checked> ${T('Wszystkie pliki')}</label>
       <div class="files">${i.files.map((f, n) => `<label class="chk"><input type="checkbox" data-n="${n}" checked><span>${esc(f.name.replace(/^[^\\/]+[\\/]/, ''))}</span><em>${D.fmtBytes(f.size)}</em></label>`).join('')}</div>
+      ${desktop ? `<div class="row dirrow"><span class="note">${T('Folder docelowy')}</span><code class="dir" id="chDir">${esc(state.dir || '')}</code><button class="btn sm" id="chDirB">${T('Zmień…')}</button></div>` : ''}
       ${first ? `<p class="warnbox note">${T('Torrent podczas pobierania wysyła też pobrane części innym, a oni widzą Twój adres IP. Pobieraj tylko to, co wolno Ci pobierać i udostępniać.')}</p>` : ''}
       <div class="row end"><span class="note" id="chSum"></span><button class="btn" data-x="no">${T('Później')}</button><button class="btn pri" data-x="ok">${T('Pobierz')}</button></div>`);
     const box = Array.from(d.el.querySelectorAll('[data-n]')), all = $('.all input', d.el);
     const sum = () => { const on = box.filter((b) => b.checked); all.checked = on.length === box.length; all.indeterminate = on.length > 0 && !all.checked; $('#chSum', d.el).textContent = on.length + ' / ' + box.length + ' · ' + D.fmtBytes(on.reduce((a, b) => a + i.files[+b.dataset.n].size, 0)); $('[data-x=ok]', d.el).disabled = !on.length; };
     all.onchange = () => { for (const b of box) b.checked = all.checked; sum(); }; for (const b of box) b.onchange = sum; sum();
+    let dir = ''; if (desktop) $('#chDirB', d.el).onclick = async () => { const p = await window.paker.pickDir(); if (p) { dir = p; $('#chDir', d.el).textContent = p; } };
     $('[data-x=no]', d.el).onclick = d.close;
-    $('[data-x=ok]', d.el).onclick = async () => { store.set('torrent-info', true); const pick = box.filter((b) => b.checked).map((b) => +b.dataset.n); if (desktop) await window.paker.dlChoose(i.id, pick); else window.PakerAndroid.dlChoose(i.id, JSON.stringify(pick)); d.close(); refresh(); };
+    $('[data-x=ok]', d.el).onclick = async () => { store.set('torrent-info', true); const pick = box.filter((b) => b.checked).map((b) => +b.dataset.n); if (desktop) await window.paker.dlChoose(i.id, pick, dir); else window.PakerAndroid.dlChoose(i.id, JSON.stringify(pick)); d.close(); refresh(); };
     $('[data-x=ok]', d.el).focus();
   }
 
@@ -204,6 +240,7 @@
     catch (e) { toast(T('Wklejanie ze schowka nie jest dostępne')); }
   };
   for (const c of document.querySelectorAll('.chip[data-f]')) c.onclick = () => { filter = c.dataset.f; for (const x of document.querySelectorAll('.chip[data-f]')) x.classList.toggle('on', x === c); render(); };
+  $('#fKind').onchange = (e) => { kind = e.target.value; render(); };
   $('#bClear').onclick = async () => {
     if (desktop) { await window.paker.dlClear(); }
     else if (android) { const done = state.items.filter((i) => i.status === 'done' && !i.seeding); for (const i of done) if (i.kind === 'torrent') window.PakerAndroid.dlAct(i.id, 'remove'); hide(done.filter((i) => i.kind !== 'torrent').map((i) => i.id)); }
@@ -225,7 +262,7 @@
     });
 
     /* zakładki i okno serwisu; strona serwisu leży nad programem, więc chowamy ją pod ustawieniami i oknami */
-    const showTab = (n) => { if (n === 'svc') icons(); for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; place(); };
+    const showTab = (n) => { if (n === 'svc') icons(); for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; $('#pgRss').hidden = n !== 'rss'; if (n === 'rss') feeds(); place(); };
     let opened = false, canBack = false;
     const home = () => { opened = false; $('#svcHome').hidden = false; $('#svcView').hidden = true; window.paker.svcNav('close'); };
     /* drugie kliknięcie w „Serwisy” też wraca do listy */
@@ -244,6 +281,8 @@
     $('.svcbar').onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b) return; if (b.dataset.n === 'close' || (b.dataset.n === 'back' && !canBack)) home(); else window.paker.svcNav(b.dataset.n); };
     window.paker.onSvc((st) => {
       if (st.icons) { icons(); return; }
+      if (st.after) { finale(st.after); return; }
+      if (st.threat) { toast(T('Uwaga: Windows Defender znalazł zagrożenie w pliku {n}', { n: st.threat })); refresh(); return; }
       if (st.download) { toast(T('Pobieranie') + ': ' + st.download); showTab('list'); refresh(); return; }
       if (st.failed) { toast(T('Nie udało się otworzyć strony')); return; }
       try { $('#svcAddr').textContent = new URL(st.url).hostname + (st.title ? ' – ' + st.title : ''); } catch (e) { /* strona się wczytuje */ }
@@ -251,6 +290,40 @@
     });
     window.addEventListener('resize', place); new ResizeObserver(place).observe($('#svcArea')); new MutationObserver(place).observe(document.body, { childList: true });
     if (/^#serwisy/.test(location.hash)) showTab('svc');
+    window.paker.progOpts({ lang: LANG }); // nazwy folderów w języku programu
+
+    $('#aft').onchange = async (e) => { await window.paker.progOpts({ after: e.target.value }); refresh(); };
+    /* minuta na zmianę zdania, zanim komputer się wyłączy */
+    const finale = (what) => {
+      let left = 60, t = 0; const name = { quit: 'Wszystko pobrane. Program zaraz się zamknie.', sleep: 'Wszystko pobrane. Komputer zaraz się uśpi.', off: 'Wszystko pobrane. Komputer zaraz się wyłączy.' }[what]; if (!name) return; if ($('#dlg')) $('#dlg').remove();
+      const d = dialog(`<h3>${T(name)}</h3><p class="note" id="fnT"></p><div class="row end"><button class="btn pri" data-x="no">${T('Anuluj')}</button></div>`, () => clearInterval(t));
+      const show = () => { $('#fnT', d.el).textContent = T('Zostało sekund: {n}', { n: left }); }; show(); $('[data-x=no]', d.el).onclick = d.close; $('[data-x=no]', d.el).focus();
+      t = setInterval(() => { if (--left > 0) return show(); d.close(); window.paker.afterGo(what); }, 1000);
+    };
+
+    /* ---------- kanały RSS ---------- */
+    const openFeeds = new Set(); let feedSig = '';
+    const day = (n) => (n ? new Intl.DateTimeFormat(LANG, { day: 'numeric', month: 'short' }).format(new Date(n)) : '');
+    async function feeds(list) {
+      list = list || (await window.paker.feeds('list')) || []; const box = $('#rssList'), sig = JSON.stringify(list); if (sig === feedSig && box.firstChild) return; if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'text') return; feedSig = sig;
+      box.innerHTML = list.length ? list.map((f) => `<details class="feed" data-id="${f.id}"${openFeeds.has(f.id) || list.length === 1 ? ' open' : ''}><summary><b>${esc(f.title)}</b><span class="note">${f.error ? T('Nie udało się odczytać kanału') : f.auto ? T('pobiera nowości sam') : ''}</span></summary>
+        <div class="row"><label class="chk"><input type="checkbox" data-r="auto"${f.auto ? ' checked' : ''}> <span>${T('Pobieraj nowości automatycznie')}</span></label><input type="text" data-r="words" value="${esc(f.words)}" placeholder="${T('Tylko z tymi słowami, np. 1080p -zwiastun')}" aria-label="${T('Tylko z tymi słowami, np. 1080p -zwiastun')}"><button class="btn sm" data-r="del">${T('Usuń kanał')}</button></div>
+        ${f.items.length ? f.items.map((i) => `<div class="fi"><span>${esc(i.title)}</span><em>${esc(day(i.date))}</em><button class="btn sm" data-k="${esc(i.key)}"${i.got ? ' disabled' : ''}>${i.got ? T('Dodano') : T('Pobierz')}</button></div>`).join('') : `<p class="note">${T('W tym kanale nie ma plików do pobrania.')}</p>`}</details>`).join('')
+        : `<div class="hint"><img src="icon.png" alt="" width="84" height="84"><b>${T('Nie masz jeszcze kanałów')}</b><span>${T('Wklej adres kanału u góry.')}</span></div>`;
+      for (const x of box.querySelectorAll('.feed')) x.ontoggle = () => { if (x.open) openFeeds.add(+x.dataset.id); else openFeeds.delete(+x.dataset.id); };
+    }
+    $('#rssList').addEventListener('click', async (e) => {
+      const b = e.target.closest('button'), f = b && b.closest('.feed'); if (!f) return; const id = +f.dataset.id;
+      if (b.dataset.r === 'del') return feeds(await window.paker.feeds('remove', id));
+      if (b.dataset.k) { b.disabled = true; const ok = await window.paker.feeds('take', id, b.dataset.k); toast(ok ? T('Dodano: {n}', { n: 1 }) : T('Nie udało się pobrać tego pliku')); refresh(); feedSig = ''; feeds(); }
+    });
+    $('#rssList').addEventListener('change', async (e) => { const f = e.target.closest('.feed'); if (!f) return; const r = e.target.dataset.r; e.target.blur(); feeds(await window.paker.feeds('set', +f.dataset.id, r === 'auto' ? { auto: e.target.checked } : { words: e.target.value })); });
+    $('#rssForm').onsubmit = async (e) => {
+      e.preventDefault(); let u = $('#rssUrl').value.trim(); if (!u) return; if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; const b = $('#rssForm .pri'); b.disabled = true;
+      const er = await window.paker.feeds('add', u); b.disabled = false; if (er) { toast(T({ badurl: 'Nieprawidłowy adres', dup: 'Ten kanał już jest na liście' }[er] || 'Pod tym adresem nie ma kanału RSS')); return; } $('#rssUrl').value = ''; feeds();
+    };
+    $('#rssNow').onclick = async (e) => { e.target.disabled = true; await window.paker.feeds('refresh'); e.target.disabled = false; feeds(); };
+    setInterval(() => { if (!$('#pgRss').hidden) feeds(); }, 10000);
 
     window.PakerProgramSettings = { mount: settings };
     window.pakerSvcHome = home;
@@ -271,6 +344,9 @@
       ${sec('Prędkość', `<div class="two">${spd('limit', desktop ? 'Pobieranie' : 'Torrenty: limit pobierania')}${spd('upLimit', 'Wysyłanie')}</div><p class="note">${T('0 = bez limitu. Najlepiej ustaw około 80% prędkości swojego łącza.')}</p>`, true)}
       ${sec('Tryb wolny i harmonogram', `<div class="two">${spd('altLimit', 'Pobieranie')}${spd('altUp', 'Wysyłanie')}</div>${chk('sched', 'Włączaj tryb wolny o wybranych godzinach')}<div class="two">${time('schedFrom', 'Od')}${time('schedTo', 'Do')}</div><div class="days">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<label><input type="checkbox" data-day="${n}"${o.schedDays & (1 << n) ? ' checked' : ''}><span>${esc(dn(n))}</span></label>`).join('')}</div>`)}
       ${sec('Kolejka', `<div class="two">${desktop ? sel('active', 'Jednocześnie pobieranych plików', [1, 2, 3, 5]) + sel('conns', 'Połączenia na plik', [1, 2, 4, 8]) : ''}${num('torActive', 'Jednocześnie pobieranych torrentów', 1, 50)}</div>${chk('auto', 'Po uruchomieniu programu wznawiaj torrenty')}${chk('inOrder', 'Pobieraj po kolei, od początku pliku (film obejrzysz wcześniej)')}`)}
+      ${desktop ? sec('Foldery i bezpieczeństwo', `${chk('sort', 'Układaj pobrane w folderach: Filmy, Muzyka, Programy…')}
+        <div class="fld"><label>${T('Folder obserwowany')}</label><div class="row"><code class="dir" id="uWatch">${esc(o.watch || T('wyłączony'))}</code><button class="btn sm" id="bWatch">${T('Zmień…')}</button><button class="btn sm" id="bWatchOff"${o.watch ? '' : ' hidden'}>${T('Wyłącz')}</button></div></div><p class="note">${T('Każdy plik .torrent zapisany w tym folderze sam trafi na listę.')}</p>
+        ${o.canScan ? chk('scan', 'Sprawdzaj pobrane pliki w Windows Defenderze') : ''}`) : ''}
       ${sec('Udostępnianie', `${chk('seed', 'Po pobraniu torrenta dalej go udostępniaj')}<div class="two">${num('ratio', 'Zakończ, gdy wyślesz tyle razy więcej niż pobrano', 0, 1000, 0.1)}${num('seedMin', 'Zakończ po tylu minutach', 0, 1000000)}</div><p class="note">${T('0 = bez limitu. Kończy to, co nastąpi wcześniej.')}</p>`)}
       ${sec('Połączenia i prywatność', `${desktop ? `<div class="fld"><label>${T('Torrenty działają tylko, gdy jest połączenie (np. VPN)')}<select data-o="vpn"><option value="">${T('Każde połączenie')}</option>${Array.from(new Set((o.nets || []).concat(o.vpn || []))).filter(Boolean).map((n) => `<option${n === o.vpn ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div><p class="note">${T('Gdy wybrane połączenie zniknie, torrenty staną. Wybór nie kieruje ruchu przez VPN: to robi program VPN.')}</p>` : chk('wifiOnly', 'Torrenty tylko przez Wi‑Fi')}
         <div class="two">${num('torConns', 'Najwięcej połączeń', 10, 500)}${num('port', 'Port (0 = dowolny)', 0, 65535)}</div>
@@ -280,6 +356,7 @@
       <div class="note">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div></div>`;
     host.querySelector('.set').addEventListener('change', (e) => {
       const el = e.target, d = el.dataset;
+      if (d.o === 'sort' || d.o === 'scan') { window.paker.progOpts({ [d.o]: el.checked }).then(refresh); return; }
       if (d.spd || d.unit) { const k = d.spd || d.unit, v = parseFloat($(`[data-spd=${k}]`, host).value); setOpts({ [k]: v > 0 ? Math.round(v * +$(`[data-unit=${k}]`, host).value) : 0 }); }
       else if (d.time) { const m = /^(\d\d):(\d\d)/.exec(el.value); if (m) setOpts({ [d.time]: +m[1] * 60 + +m[2] }); }
       else if (d.day) setOpts({ schedDays: Array.from(host.querySelectorAll('[data-day]')).reduce((a, x) => a | (x.checked ? 1 << +x.dataset.day : 0), 0) });
@@ -287,6 +364,8 @@
     });
     if (!desktop) return;
     $('#bDir', host).onclick = async () => { await window.paker.dlPickDir(); await refresh(); $('#uDir', host).textContent = state.dir; };
+    const wat = async (v) => { await window.paker.progOpts({ watch: v }); await refresh(); const w = (state.opts || {}).watch; $('#uWatch', host).textContent = w || T('wyłączony'); $('#bWatchOff', host).hidden = !w; };
+    $('#bWatch', host).onclick = () => wat(true); $('#bWatchOff', host).onclick = () => wat(false);
     $('#uMag', host).onchange = (e) => window.paker.dlMagnet(e.target.checked).then(refresh);
     $('#bOut', host).onclick = async () => { await window.paker.svcLogout(); window.pakerSvcHome(); toast(T('Wylogowano')); };
   }

@@ -113,5 +113,9 @@
     const slow = !!(o.altOn || (o.sched && inside));
     return { slow, limit: slow ? o.altLimit : o.limit, up: slow ? o.altUp : o.upLimit };
   }
-  return { speedNow, parseUrl, parseList, isMagnet, magnetHash, magnetName, safeName, fileNameFrom, uniqueName, fmtBytes, fmtSpeed, fmtEta, percent, planSegments, segDone, segGot, parseSha256, parseContentRange };
+  /* rodzaj pliku po rozszerzeniu */
+  const KINDS = { video: 'mp4 m4v mkv webm avi mov wmv mpg mpeg ts m2ts ogv flv 3gp', audio: 'mp3 m4a m4b flac ogg oga opus wav aac wma aiff', image: 'jpg jpeg png gif webp bmp tif tiff heic svg psd', doc: 'pdf epub mobi azw3 djvu doc docx odt rtf txt xls xlsx ods csv ppt pptx odp cbz cbr', app: 'exe msi msix apk dmg pkg deb rpm appimage iso img', zip: 'zip rar 7z tar gz bz2 xz zst tgz' };
+  const BY = {}; for (const k of Object.keys(KINDS)) for (const e of KINDS[k].split(' ')) BY[e] = k;
+  const kindOf = (name) => { const m = /\.([a-z0-9]{1,8})$/i.exec(String(name || '')); return (m && BY[m[1].toLowerCase()]) || 'other'; };
+  return { kindOf, speedNow, parseUrl, parseList, isMagnet, magnetHash, magnetName, safeName, fileNameFrom, uniqueName, fmtBytes, fmtSpeed, fmtEta, percent, planSegments, segDone, segGot, parseSha256, parseContentRange };
 });

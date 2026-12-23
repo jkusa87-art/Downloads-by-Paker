@@ -2,7 +2,7 @@
     <string name="app_name">Pobieranie i Torrent by Paker</string>
     <string name="share_title">Udostępnij</string>
     <string name="save_failed">Nie udało się zapisać pliku</string>
-    <string name="saved">Zapisano w Pobranych, w folderze „Downloads by Paker”</string>
+    <string name="saved">Zapisano w: %s</string>
     <string name="share_failed">Nie udało się udostępnić</string>
     <string name="no_app">Brak aplikacji, która otworzy ten adres</string>
     <string name="torrents">Torrenty</string>

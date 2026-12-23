@@ -2,7 +2,7 @@
     <string name="app_name">Sťahovanie a Torrent by Paker</string>
     <string name="share_title">Zdieľať</string>
     <string name="save_failed">Súbor sa nepodarilo uložiť</string>
-    <string name="saved">Uložené do Stiahnutých súborov, priečinok „Downloads by Paker“</string>
+    <string name="saved">Uložené do: %s</string>
     <string name="share_failed">Zdieľanie zlyhalo</string>
     <string name="no_app">Žiadna aplikácia túto adresu neotvorí</string>
     <string name="torrents">Torrenty</string>

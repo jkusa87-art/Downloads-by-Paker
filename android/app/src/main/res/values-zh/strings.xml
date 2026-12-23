@@ -2,7 +2,7 @@
     <string name="app_name">下载与 Torrent by Paker</string>
     <string name="share_title">分享</string>
     <string name="save_failed">无法保存文件</string>
-    <string name="saved">已保存到“下载”中的“Downloads by Paker”文件夹</string>
+    <string name="saved">已保存到：%s</string>
     <string name="share_failed">分享失败</string>
     <string name="no_app">没有可打开此地址的应用</string>
     <string name="torrents">种子下载</string>
