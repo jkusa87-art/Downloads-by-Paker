@@ -15,7 +15,7 @@
 
 **Pobierze wszystko, szybko.**
 
-Menedżer pobierania: kilka połączeń naraz dla jednego pliku, wznawianie przerwanych pobierań, kolejka, limit prędkości, weryfikacja sumy SHA-256 i dodawanie wielu adresów naraz. Na Androidzie korzysta z systemowego menedżera pobierań.
+Menedżer pobierania: kilka połączeń naraz dla jednego pliku, wznawianie przerwanych pobierań, kolejka, limit prędkości, weryfikacja sumy SHA-256 i dodawanie wielu adresów naraz. Na Androidzie korzysta z systemowego menedżera pobierań. Na Windows i Linuxie także torrenty (linki magnet i pliki .torrent) oraz logowanie do serwisów z plikami w oknie programu.
 
 ## 📥 Pobierz
 
