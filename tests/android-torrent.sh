@@ -31,7 +31,7 @@ fail() { echo "$1"; grep -o 'text="[^"]\+"' "$work/w.xml" | head -60 || true; ad
 [[ -n "$ok" ]] || fail 'Brak pytania o pliki'
 for n in $(seq 40); do
   sleep 2
-  got=$(adb shell "sha256sum '/sdcard/Download/Proba Paker.bin' 2>/dev/null" | cut -d' ' -f1 || true)
+  got=$(adb shell "sha256sum '/sdcard/Download/Paker/Downloader and Torrent/Proba Paker.bin' 2>/dev/null" | cut -d' ' -f1 || true)
   if [[ "$got" == "$want" ]]; then
     sleep 4; adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; adb pull /sdcard/w.xml "$work/w.xml" >/dev/null
     grep -q 'text="Done"' "$work/w.xml" || fail 'Plik jest, ale lista nie pokazuje „Done”'
