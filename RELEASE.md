@@ -1,5 +1,5 @@
-## 0.6.1
+## 0.6.2
 
-Pliki .torrent otwierają się dwuklikiem w tym programie. Jeśli zajmuje się nimi inny program, zmienisz to w ustawieniach: „Otwieraj pliki .torrent w tym programie”. Pasek na dole ma pełny napis „Zobacz na PakerSoft.com”.
+Pasek na dole: ikona, nazwa programu i „Zobacz na PakerSoft.com” razem na środku, bez opisu, tak samo w pionie i w poziomie.
 
-.torrent files now open in this program with a double-click. If another program handles them, change it in the settings: “Open .torrent files in this program”. The bar at the bottom now says “See on PakerSoft.com”.
+The bar at the bottom shows the icon, the program name and “See on PakerSoft.com” together in the centre, without a description, both upright and sideways.

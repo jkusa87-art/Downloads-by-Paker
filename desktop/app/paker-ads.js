@@ -21,10 +21,9 @@
     : window.paker && typeof window.paker.openUrl === 'function' ? function (u) { window.paker.openUrl(u); } : null;
   var store_ = /PakerPlay/.test(ua); /* wydanie ze Sklepu Google Play: tylko pozycje dostępne w Sklepie */
   /* język strony (14 języków), a gdy go nie ma na liście – angielski */
-  var SEE = { pl: 'Zobacz', en: 'Open', de: 'Ansehen', fr: 'Voir', es: 'Ver', it: 'Vedi', pt: 'Ver', nl: 'Bekijken', cs: 'Zobrazit', sk: 'Zobraziť', uk: 'Переглянути', ru: 'Открыть', tr: 'Gör', zh: '查看' };
   /* napis przycisku; patrz fit() */
   var SEE_AT = { pl: 'Zobacz na PakerSoft.com', en: 'See on PakerSoft.com', de: 'Auf PakerSoft.com ansehen', fr: 'Voir sur PakerSoft.com', es: 'Ver en PakerSoft.com', it: 'Vedi su PakerSoft.com', pt: 'Ver em PakerSoft.com', nl: 'Bekijk op PakerSoft.com', cs: 'Zobrazit na PakerSoft.com', sk: 'Zobraziť na PakerSoft.com', uk: 'Переглянути на PakerSoft.com', ru: 'Открыть на PakerSoft.com', tr: 'PakerSoft.com’da gör', zh: '在 PakerSoft.com 查看' };
-  var lang = function () { var l = (document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0]; return SEE[l] ? l : 'en'; };
+  var lang = function () { var l = (document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0]; return SEE_AT[l] ? l : 'en'; };
   var tx = function (v) { return !v ? '' : typeof v === 'string' ? v : v[lang()] || v.en || v.pl || ''; };
   var https = function (u) { return /^https:\/\//.test(u || '') ? u : ''; };
 
@@ -88,10 +87,10 @@
     '#paker-ad{position:fixed;left:0;right:0;bottom:0;z-index:4;height:48px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;' +
     'border-top:1px solid rgba(128,128,128,.35);font-size:14px;text-decoration:none;white-space:nowrap;overflow:hidden}' +
     '#paker-ad img{width:32px;height:32px;flex:none}#paker-ad img.wide{width:auto;max-width:100%;height:40px;object-fit:contain}#paker-ad b{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}' +
-    '#paker-ad b,#paker-ad span,#paker-ad em{color:inherit}#paker-ad span{overflow:hidden;text-overflow:ellipsis;opacity:.75}' +
+    '#paker-ad b,#paker-ad em{color:inherit}' +
     '#paker-ad em{flex:none;font-style:normal;font-weight:700;border:1.5px solid var(--brand,#f08a24);border-radius:99px;padding:2px 12px}' +
     'html.paker-ad-on{--paker-ad-h:48px}html.paker-ad-on body{box-sizing:border-box;padding-bottom:48px}' +
-    '@media (max-width:480px){#paker-ad{gap:6px;padding:0 8px}#paker-ad span{display:none}#paker-ad em{padding:2px 8px}}' +
+    '@media (max-width:480px){#paker-ad{gap:6px;padding:0 8px}#paker-ad em{padding:2px 8px}}' +
     '@media print{#paker-ad{display:none}html.paker-ad-on{--paker-ad-h:0px}html.paker-ad-on body{padding-bottom:0}}' +
     /* telefon bokiem: niższy pasek; znika tylko przy otwartej klawiaturze */
     '@media screen and (max-height:420px) and (min-width:560px){#paker-fb{bottom:2px;height:28px}#paker-ad{height:32px;font-size:13px;gap:8px;padding:0 10px}#paker-ad img{width:22px;height:22px}#paker-ad img.wide{width:auto;height:28px}#paker-ad em{padding:0 10px}html.paker-ad-on{--paker-ad-h:32px}html.paker-ad-on body{padding-bottom:32px}}' +
@@ -133,7 +132,6 @@
     fb.setAttribute('aria-label', fb.title);
     fb.hidden = bar.style.display === 'none';
     fb.style.color = bar.style.color;
-    bar.style.paddingRight = fb.offsetWidth ? fb.offsetWidth + 20 + 'px' : '';
   }
 
   /* kolory bierzemy ze strony, więc pasek pasuje do motywu jasnego i ciemnego */
@@ -171,7 +169,7 @@
         img.src = src;
         bar.appendChild(img);
       }
-      [['b', tx(it.title)], ['span', tx(it.text)], ['em', SEE[lang()]]].forEach(function (p) {
+      [['b', tx(it.title)], ['em', SEE_AT[lang()]]].forEach(function (p) {
         var el = document.createElement(p[0]);
         el.textContent = p[1];
         bar.appendChild(el);
@@ -185,13 +183,23 @@
     pic.src = wide;
     bar.appendChild(pic);
   }
-  /* „Zobacz na PakerSoft.com”: gdy brakuje miejsca, najpierw znika hasło, a na wąskim ekranie zostaje „PakerSoft.com” */
+  /* Ikona, nazwa programu i „Zobacz na PakerSoft.com” razem na środku. Gdy brakuje miejsca: mniejsze litery,
+     nazwa bez „by Paker”, bez ikony, a na końcu sam adres. */
   function fit() {
-    var em = bar.querySelector('em'), sp = bar.querySelector('span'), b = bar.querySelector('b'); if (!em) return;
-    var over = function () { return bar.scrollWidth > bar.clientWidth + 1 || [b, sp].some(function (e) { return e && e.offsetWidth && e.scrollWidth > e.clientWidth + 1; }); };
-    em.textContent = SEE_AT[lang()]; sp.style.display = ''; if (!over()) return;
-    sp.style.display = 'none'; if (!over()) return;
-    em.textContent = 'PakerSoft.com';
+    var em = bar.querySelector('em'), b = bar.querySelector('b'), img = bar.querySelector('img'); if (!em) return;
+    var full = b.dataset.full || (b.dataset.full = b.textContent), short = full.replace(/ by Paker$/, '');
+    var side = fb.offsetWidth ? fb.offsetWidth + 16 : 0, small = bar.offsetHeight < 40;
+    var steps = [[14, full, 1, 1], [14, full, 1], [13, full, 1], [12, full, 1], [13, short, 1], [12, short, 1], [12, short], [11, short], [13, full, 1, 0, 1], [12, short, 0, 0, 1]];
+    steps.some(function (s) {
+      bar.style.fontSize = (small ? Math.min(13, s[0]) : s[0]) + 'px';
+      bar.style.gap = s[0] < 14 ? '6px' : '';
+      b.textContent = s[1];
+      if (img) img.style.display = s[2] ? '' : 'none';
+      bar.style.paddingRight = side ? side + 'px' : '';
+      bar.style.paddingLeft = s[3] ? bar.style.paddingRight : side ? '8px' : ''; /* najpierw dokładnie na środku okna */
+      em.textContent = s[4] ? 'PakerSoft.com' : SEE_AT[lang()];
+      return bar.scrollWidth <= bar.clientWidth + 1 && b.scrollWidth <= b.clientWidth + 1;
+    });
   }
   function update() { render(); feedback(); fit(); }
   update();
