@@ -184,27 +184,42 @@
     bar.appendChild(pic);
   }
   /* Ikona, nazwa programu i „Zobacz na PakerSoft.com” razem na środku. Gdy brakuje miejsca: mniejsze litery,
-     nazwa bez „by Paker”, bez ikony, a na końcu sam adres. */
+     nazwa bez „by Paker”, a na końcu sam adres. Ikona jest zawsze. */
   function fit() {
     var em = bar.querySelector('em'), b = bar.querySelector('b'), img = bar.querySelector('img'); if (!em) return;
     var full = b.dataset.full || (b.dataset.full = b.textContent), short = full.replace(/ by Paker$/, '');
     var side = fb.offsetWidth ? fb.offsetWidth + 16 : 0, small = bar.offsetHeight < 40;
-    var steps = [[14, full, 1, 1], [14, full, 1], [13, full, 1], [12, full, 1], [13, short, 1], [12, short, 1], [12, short], [11, short], [13, full, 1, 0, 1], [12, short, 0, 0, 1]];
+    var steps = [[14, full, 1], [14, full], [13, full], [12, full], [13, short], [12, short], [11, short], [13, full, 0, 1], [12, short, 0, 1]]; /* ikona zostaje zawsze */
     steps.some(function (s) {
       bar.style.fontSize = (small ? Math.min(13, s[0]) : s[0]) + 'px';
-      bar.style.gap = s[0] < 14 ? '6px' : '';
+      bar.style.gap = s[0] < 14 ? '5px' : '';
       b.textContent = s[1];
-      if (img) img.style.display = s[2] ? '' : 'none';
+      if (img) img.style.width = img.style.height = s[0] > 13 || small ? '' : s[0] < 12 ? '22px' : '26px';
       bar.style.paddingRight = side ? side + 'px' : '';
-      bar.style.paddingLeft = s[3] ? bar.style.paddingRight : side ? '8px' : ''; /* najpierw dokładnie na środku okna */
-      em.textContent = s[4] ? 'PakerSoft.com' : SEE_AT[lang()];
+      bar.style.paddingLeft = s[2] ? bar.style.paddingRight : side ? '8px' : ''; /* najpierw dokładnie na środku okna */
+      em.textContent = s[3] ? 'PakerSoft.com' : SEE_AT[lang()];
       return bar.scrollWidth <= bar.clientWidth + 1 && b.scrollWidth <= b.clientWidth + 1;
     });
   }
-  function update() { render(); feedback(); fit(); }
+  /* krótki opis pod nazwą w górnej belce (telefon); reszta programów ma go w swoim nagłówku */
+  var TAGS = {"audio-discs": {"pl": "zgra, przekonwertuje i nagra płytę", "en": "rips, converts and burns discs", "de": "rippt, konvertiert und brennt Discs", "fr": "extrait, convertit et grave des disques", "es": "extrae, convierte y graba discos", "it": "estrae, converte e masterizza dischi", "pt": "extrai, converte e grava discos", "nl": "ript, converteert en brandt schijven", "cs": "zripuje, převede a vypálí disk", "sk": "zripuje, prevedie a napáli disk", "uk": "скопіює, сконвертує й запише диск", "ru": "скопирует, сконвертирует и запишет диск", "tr": "diski aktarır, dönüştürür ve yazar", "zh": "抓取、转换并刻录光盘"}, "music": {"pl": "Spotify, YouTube Music, TIDAL i muzyka z dysku w jednym programie", "en": "Spotify, YouTube Music, TIDAL and your own files in one app", "de": "Spotify, YouTube Music, TIDAL und eigene Dateien in einem Programm", "fr": "Spotify, YouTube Music, TIDAL et vos fichiers dans un seul programme", "es": "Spotify, YouTube Music, TIDAL y tus archivos en un solo programa", "it": "Spotify, YouTube Music, TIDAL e i tuoi file in un solo programma", "pt": "Spotify, YouTube Music, TIDAL e os seus ficheiros num só programa", "nl": "Spotify, YouTube Music, TIDAL en uw eigen bestanden in één programma", "cs": "Spotify, YouTube Music, TIDAL a vaše soubory v jednom programu", "sk": "Spotify, YouTube Music, TIDAL a vaše súbory v jednom programe", "uk": "Spotify, YouTube Music, TIDAL і ваші файли в одній програмі", "ru": "Spotify, YouTube Music, TIDAL и ваши файлы в одной программе", "tr": "Spotify, YouTube Music, TIDAL ve kendi dosyalarınız tek programda", "zh": "Spotify、YouTube Music、TIDAL 和您自己的文件，尽在一个程序"}, "radio": {"pl": "radio z Polski i ze świata", "en": "radio from your country and the world", "de": "Radio aus Ihrem Land und aller Welt", "fr": "la radio de votre pays et du monde", "es": "radio de tu país y del mundo", "it": "radio dal tuo paese e dal mondo", "pt": "rádio do seu país e do mundo", "nl": "radio uit uw land en de wereld", "cs": "rádio z vaší země i ze světa", "sk": "rádio z vašej krajiny aj zo sveta", "uk": "радіо з вашої країни та світу", "ru": "радио вашей страны и всего мира", "tr": "ülkenizden ve dünyadan radyo", "zh": "本国和全球电台"}, "photo": {"pl": "obejrzy i poprawi każde zdjęcie", "en": "views and fixes any photo", "de": "zeigt und verbessert jedes Bild", "fr": "affiche et retouche toute photo", "es": "ve y retoca cualquier foto", "it": "mostra e ritocca ogni foto", "pt": "vê e retoca qualquer foto", "nl": "bekijkt en verbetert elke foto", "cs": "zobrazí a upraví každou fotku", "sk": "zobrazí a upraví každú fotku", "uk": "покаже й виправить будь-яке фото", "ru": "покажет и исправит любое фото", "tr": "her fotoğrafı gösterir ve düzeltir", "zh": "查看并修饰任何照片"}, "recorder": {"pl": "nagra ekran z dźwiękiem i kamerką", "en": "records your screen with sound and webcam", "de": "nimmt den Bildschirm mit Ton und Webcam auf", "fr": "enregistre l’écran avec son et webcam", "es": "graba la pantalla con sonido y cámara", "it": "registra lo schermo con audio e webcam", "pt": "grava o ecrã com som e câmara", "nl": "neemt je scherm op met geluid en webcam", "cs": "nahraje obrazovku se zvukem a kamerou", "sk": "nahrá obrazovku so zvukom a kamerou", "uk": "записує екран зі звуком і вебкамерою", "ru": "записывает экран со звуком и веб-камерой", "tr": "ekranı ses ve kamerayla kaydeder", "zh": "录制屏幕，包含声音和摄像头"}, "iptv": {"pl": "telewizja internetowa z przewodnikiem TV", "en": "internet TV with a TV guide", "de": "Internet-TV mit TV-Guide", "fr": "la TV par Internet avec guide TV", "es": "TV por Internet con guía de TV", "it": "TV via Internet con guida TV", "pt": "TV pela Internet com guia de TV", "nl": "internet-tv met tv-gids", "cs": "internetová televize s TV průvodcem", "sk": "internetová televízia s TV sprievodcom", "uk": "інтернет-телебачення з телепрограмою", "ru": "интернет-телевидение с телепрограммой", "tr": "TV rehberli internet televizyonu", "zh": "带电视指南的网络电视"}};
+  function tagline() {
+    var el = TAGS[me] && document.querySelector('header .brand span, header.top h1'); if (el && el.dataset.tag !== tx(TAGS[me])) el.dataset.tag = tx(TAGS[me]);
+  }
+  /* długa nazwa programu ma się zmieścić razem z „by Paker”: na telefonie litery maleją zamiast być ucięte */
+  function nameFit() {
+    var el = document.querySelector('header .brand > span, header h1'); if (!el) return;
+    el.style.removeProperty('font-size');
+    if (Math.min(innerWidth, innerHeight) > 480 || !el.clientWidth) return;
+    for (var z = parseFloat(getComputedStyle(el).fontSize); z > 11.5 && el.scrollWidth > el.clientWidth + 1; z -= .5) el.style.setProperty('font-size', z - .5 + 'px', 'important');
+  }
+  function update() { render(); feedback(); fit(); tagline(); nameFit(); }
   update();
-  window.addEventListener('resize', function () { feedback(); fit(); });
+  window.addEventListener('resize', function () { feedback(); fit(); nameFit(); });
   css.addEventListener('load', function () { feedback(); fit(); }); /* arkusz może dojść później */
+  if (window.ResizeObserver) { var sized = new ResizeObserver(function () { fit(); }); sized.observe(fb); sized.observe(bar); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); nameFit(); });
+  var app = document.getElementById('app'); if (app) new MutationObserver(function () { tagline(); nameFit(); }).observe(app, { childList: true });
   var watch = new MutationObserver(update);
   watch.observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-theme', 'class'] });
   watch.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class'] });

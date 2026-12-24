@@ -1,5 +1,5 @@
-## 0.6.4
+## 0.6.5
 
-Nowa ikona programu, taka sama jak na stronie. Górna belka i zakładki są niższe, a na telefonie trzymanym bokiem ekran jest w dwóch kolumnach.
+Jedna górna i dolna belka we wszystkich programach: logo, nazwa z „by Paker” i ustawienia; menu jest pod belką, a dolna belka zawsze ma ikonę programu.
 
-New program icon, the same as on the website. The top bar and tabs are lower, and on a phone held sideways the screen has two columns.
+One top and bottom bar in all programs: logo, name with "by Paker" and settings; the menu is below the bar, and the bottom bar always shows the program icon.

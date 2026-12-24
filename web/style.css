@@ -216,13 +216,20 @@ input[type=time]{background:var(--panel2);border:1px solid var(--line);border-ra
   #pgList:has(> .addbar):has(> .lbox) { display: grid !important; grid-template-columns: 260px minmax(0, 1fr); grid-auto-rows: min-content; gap: 10px 12px; padding: 10px !important; min-height: 0; overflow: auto; }
   #pgList > * { grid-column: 1; margin: 0 !important; min-width: 0; } #pgList > .lbox { grid-column: 2; grid-row: 1 / 20; height: calc(100dvh - 96px); overflow: auto; }
   #pgList .addbar, #pgList .lhead { flex-wrap: wrap; gap: 8px; } #pgList .addbar textarea { flex: 1 1 100%; } #pgList .addbar .btn { flex: 1 1 auto; } #pgList .lhead .sp { display: none; }
+  html body header { min-height: 44px !important; height: 44px !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 12px !important; gap: 10px !important; box-sizing: border-box; align-items: center !important; }
+  
+  html body header :is(img.logo, .logo, .brand img) { width: 30px !important; height: 30px !important; flex: none; }
+  html body header > div:not(.sp):not(#paker-bar) { min-width: 0; overflow: hidden; }
+  html body header :is(h1, .brand > span) { font-size: 15px !important; font-weight: 700 !important; line-height: 1.25 !important; margin: 0 !important; display: block !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  html body header :is(small, .brand p), html body header [data-tag]::after { content: attr(data-tag); display: block !important; font-size: 11px !important; font-weight: 400 !important; line-height: 1.25 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
 }
-@media (max-width: 640px) and (min-height: 481px) {
-  header { min-height: 0 !important; padding: 5px 12px !important; gap: 10px; }
-  header img.logo { width: 32px !important; height: 32px !important; }
-  header h1 { font-size: 16px !important; line-height: 1.2 !important; margin: 0 !important; }
-  header small, header .brand p { font-size: 11.5px !important; line-height: 1.2 !important; margin: 0 !important; }
+@media (max-width: 700px) and (min-height: 481px) {
   .tabsbar { padding: 4px 10px 0 !important; } .tabsbar .mtab { padding: 6px 10px !important; }
+  html body header { min-height: 52px !important; height: 52px !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 12px !important; gap: 10px !important; box-sizing: border-box; align-items: center !important; }
+  
+  html body header :is(img.logo, .logo, .brand img) { width: 32px !important; height: 32px !important; flex: none; }
+  html body header > div:not(.sp):not(#paker-bar) { min-width: 0; overflow: hidden; }
+  html body header :is(h1, .brand > span) { font-size: 16px !important; font-weight: 700 !important; line-height: 1.25 !important; margin: 0 !important; display: block !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  html body header :is(small, .brand p), html body header [data-tag]::after { content: attr(data-tag); display: block !important; font-size: 12px !important; font-weight: 400 !important; line-height: 1.25 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
 }
-
 /* <<< telefon trzymany bokiem */

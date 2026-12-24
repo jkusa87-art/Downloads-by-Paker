@@ -94,6 +94,8 @@ class MainActivity : Activity() {
         }
 
         web.webChromeClient = object : WebChromeClient() {
+            // bez domyślnego szarego obrazka ze strzałką w pustym filmie
+            override fun getDefaultVideoPoster(): android.graphics.Bitmap = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
             override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
                 if (url != APP_URL) { result.cancel(); return true }
                 AlertDialog.Builder(this@MainActivity).setMessage(message)
