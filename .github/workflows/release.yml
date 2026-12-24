@@ -138,9 +138,17 @@ jobs:
             echo "UNSIGNED_APK=true" >> "$GITHUB_ENV"
           fi
       - name: Build APK
+        shell: bash
         working-directory: android
         run: |
-          gradle testReleaseUnitTest assembleRelease --no-daemon || { r=$?; for f in $(find . -name 'hs_err*.log'); do sed -n '1,30p;/^Native frames/,/^$/p;/^Java frames/,/^$/p' "$f"; done; exit $r; }
+          # Sesja biblioteki torrentów zamykana jest tylko w próbach i bywa, że wtedy pada sama maszyna testowa (sygnał 139).
+          # Taką próbę powtarzamy; każdy inny błąd od razu zatrzymuje wydanie.
+          for n in 1 2 3; do
+            r=0; gradle testReleaseUnitTest assembleRelease --no-daemon 2>&1 | tee ../proba.log || r=$?
+            [ $r = 0 ] && exit 0
+            grep -q "exit value 139" ../proba.log || exit $r
+          done
+          exit 1
       - name: Check APK and previous signature
         env:
           GH_TOKEN: ${{ github.token }}
