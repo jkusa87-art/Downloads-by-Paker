@@ -139,7 +139,8 @@ jobs:
           fi
       - name: Build APK
         working-directory: android
-        run: gradle testReleaseUnitTest assembleRelease --no-daemon
+        run: |
+          gradle testReleaseUnitTest assembleRelease --no-daemon || { r=$?; for f in $(find . -name 'hs_err*.log'); do sed -n '1,30p;/^Native frames/,/^$/p;/^Java frames/,/^$/p' "$f"; done; exit $r; }
       - name: Check APK and previous signature
         env:
           GH_TOKEN: ${{ github.token }}
