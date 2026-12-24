@@ -27,7 +27,7 @@ P
   )
   if [[ -n "$spot" ]]; then adb shell input tap $spot; ok=1; break; fi
 done
-fail() { echo "$1"; grep -o 'text="[^"]\+"' "$work/w.xml" | head -60 || true; adb logcat -d | grep -iE 'paker|torrent|AndroidRuntime' | tail -60; exit 1; }
+fail() { echo "$1"; grep -o 'text="[^"]\+"' "$work/w.xml" | head -60 || true; adb logcat -d | grep -iE 'paker|torrent|FATAL|jkusa87art|crash|render|died|lowmemory|ANR in|tombstone' | grep -v 'AndroidRuntime: \(>>>\|Using\|Leaving\|Calling\|Shutting\)' | tail -90; exit 1; }
 [[ -n "$ok" ]] || fail 'Brak pytania o pliki'
 for n in $(seq 40); do
   sleep 2
