@@ -1,5 +1,5 @@
-## 0.6.6
+## 0.6.7
 
-Android w poziomie: pas przy aparacie ma ten sam kolor co program.
+Android: pas przy aparacie, pasek stanu i przyciski systemu zawsze mają kolor programu, także po zmianie trybu jasny / ciemny.
 
-Android landscape: the strip beside the camera now matches the app's colour.
+Android: the strip beside the camera, the status bar and the system buttons always match the app's colour, also after switching light / dark mode.

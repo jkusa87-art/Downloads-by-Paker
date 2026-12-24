@@ -221,13 +221,43 @@
     if (Math.min(innerWidth, innerHeight) > 480 || !el.clientWidth) return;
     for (var z = parseFloat(getComputedStyle(el).fontSize); z > 11.5 && el.scrollWidth > el.clientWidth + 1; z -= .5) el.style.setProperty('font-size', z - .5 + 'px', 'important');
   }
-  function update() { render(); feedback(); fit(); tagline(); nameFit(); }
+  /* Standard: pas przy aparacie, pasek stanu i przyciski Androida mają kolor programu. Strona podaje kolory, telefon je maluje. */
+  function solid(el) { /* pierwszy pełny kolor tła od tego miejsca w górę; z przejścia kolorów bierzemy pierwszy */
+    for (; el; el = el.parentElement) {
+      var c = getComputedStyle(el), all = [c.backgroundColor].concat(c.backgroundImage.match(/rgba?\([^)]*\)/g) || []);
+      for (var i = 0; i < all.length; i++) { var n = (all[i].match(/[\d.]+/g) || []).map(Number); if (n.length >= 3 && (n.length === 3 || n[3] > .9)) return n[0] << 16 | n[1] << 8 | n[2]; }
+    }
+    return -1;
+  }
+  var edgeWas = '';
+  function edge() {
+    var A = window.PakerEdge; if (!A || !A.look) return;
+    var page = solid(document.body), head = null, d = window.devicePixelRatio || 1;
+    if (page < 0) page = solid(bar); /* IPTV: pod przezroczystą stroną jest film */
+    if (page < 0) return;
+    function tell(a, b, c, e, f) { var k = [a, b, c, e, f].join(); if (k !== edgeWas) { edgeWas = k; A.look(a, b, c, e, f); } }
+    if (document.fullscreenElement || document.documentElement.classList.contains('fsmode')) { tell(0, 0, 0, -1, 0); return; }
+    /* pełnoekranowa zasłona, na przykład wybór języka przy pierwszym uruchomieniu */
+    for (var o = document.elementFromPoint(3, innerHeight / 2); o && o !== document.body && o !== document.documentElement; o = o.parentElement) {
+      var q = o.getBoundingClientRect();
+      if (getComputedStyle(o).position === 'fixed' && q.top <= 1 && q.width >= innerWidth - 2 && q.height >= innerHeight - 2) { var n = solid(o); if (n >= 0 && own(o)) { tell(n, 0, n, -1, n); return; } break; }
+    }
+    document.querySelectorAll('header').forEach(function (h) { var r = h.getBoundingClientRect(); if (!head && r.height && r.top < 12 && r.width > innerWidth * .8) head = h; });
+    var hc = head ? solid(head) : page, r = bar.getBoundingClientRect(), on = r.height > 0;
+    if (hc < 0) hc = page;
+    tell(hc, head ? head.getBoundingClientRect().bottom * d : 0, page, on ? r.top * d : -1, on ? solid(bar) : page);
+  }
+  function own(el) { var n = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []).map(Number); return n.length === 3 || n[3] > .9 || /gradient/.test(getComputedStyle(el).backgroundImage); }
+  if (window.PakerEdge) { document.addEventListener('click', function () { setTimeout(edge, 350); }, true); setInterval(edge, 2000); }
+  var edgeT; function edgeSoon() { if (window.PakerEdge) { clearTimeout(edgeT); edgeT = setTimeout(edge, 60); } }
+  function update() { render(); feedback(); fit(); tagline(); nameFit(); edgeSoon(); }
   update();
-  window.addEventListener('resize', function () { feedback(); fit(); nameFit(); });
-  css.addEventListener('load', function () { feedback(); fit(); }); /* arkusz może dojść później */
+  window.addEventListener('resize', function () { feedback(); fit(); nameFit(); edgeSoon(); });
+  window.addEventListener('load', edgeSoon); document.addEventListener('fullscreenchange', edgeSoon);
+  css.addEventListener('load', function () { feedback(); fit(); edgeSoon(); }); /* arkusz może dojść później */
   if (window.ResizeObserver) { var sized = new ResizeObserver(function () { fit(); }); sized.observe(fb); sized.observe(bar); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); nameFit(); });
-  var app = document.getElementById('app'); if (app) new MutationObserver(function () { tagline(); nameFit(); }).observe(app, { childList: true });
+  var app = document.getElementById('app'); if (app) new MutationObserver(function () { tagline(); nameFit(); edgeSoon(); }).observe(app, { childList: true });
   var watch = new MutationObserver(update);
   watch.observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-theme', 'class'] });
   watch.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class'] });
