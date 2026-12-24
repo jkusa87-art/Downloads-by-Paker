@@ -240,14 +240,14 @@
     /* pełnoekranowa zasłona, na przykład wybór języka przy pierwszym uruchomieniu */
     for (var o = document.elementFromPoint(3, innerHeight / 2); o && o !== document.body && o !== document.documentElement; o = o.parentElement) {
       var q = o.getBoundingClientRect();
-      if (getComputedStyle(o).position === 'fixed' && q.top <= 1 && q.width >= innerWidth - 2 && q.height >= innerHeight - 2) { var n = solid(o); if (n >= 0 && own(o)) { tell(n, 0, n, -1, n); return; } break; }
+      if (getComputedStyle(o).position === 'fixed' && q.top <= 1 && q.width >= innerWidth - 2 && q.height >= innerHeight - 2) { var n = solid(o); if (n >= 0 && opaque(o)) { tell(n, 0, n, -1, n); return; } break; }
     }
     document.querySelectorAll('header').forEach(function (h) { var r = h.getBoundingClientRect(); if (!head && r.height && r.top < 12 && r.width > innerWidth * .8) head = h; });
     var hc = head ? solid(head) : page, r = bar.getBoundingClientRect(), on = r.height > 0;
     if (hc < 0) hc = page;
     tell(hc, head ? head.getBoundingClientRect().bottom * d : 0, page, on ? r.top * d : -1, on ? solid(bar) : page);
   }
-  function own(el) { var n = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []).map(Number); return n.length === 3 || n[3] > .9 || /gradient/.test(getComputedStyle(el).backgroundImage); }
+  function opaque(el) { var n = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []).map(Number); return n.length === 3 || n[3] > .9 || /gradient/.test(getComputedStyle(el).backgroundImage); }
   if (window.PakerEdge) { document.addEventListener('click', function () { setTimeout(edge, 350); }, true); setInterval(edge, 2000); }
   var edgeT; function edgeSoon() { if (window.PakerEdge) { clearTimeout(edgeT); edgeT = setTimeout(edge, 60); } }
   function update() { render(); feedback(); fit(); tagline(); nameFit(); edgeSoon(); }
