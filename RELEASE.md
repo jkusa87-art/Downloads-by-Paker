@@ -1,5 +1,5 @@
-## 0.6.5
+## 0.6.6
 
-Jedna górna i dolna belka we wszystkich programach: logo, nazwa z „by Paker” i ustawienia; menu jest pod belką, a dolna belka zawsze ma ikonę programu.
+Android w poziomie: pas przy aparacie ma ten sam kolor co program.
 
-One top and bottom bar in all programs: logo, name with "by Paker" and settings; the menu is below the bar, and the bottom bar always shows the program icon.
+Android landscape: the strip beside the camera now matches the app's colour.

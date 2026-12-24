@@ -23,7 +23,7 @@ object PakerEdge {
         var shown = 0
         frame.viewTreeObserver.addOnPreDrawListener { // kolor paska stanu zmienia się razem z trybem jasny / ciemny
             @Suppress("DEPRECATION") val c = a.window.statusBarColor
-            if (c != shown) { shown = c; frame.setBackgroundColor(c) }
+            if (c != shown) { shown = c; frame.setBackgroundColor(c); a.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(c)) }
             true
         }
         return frame
