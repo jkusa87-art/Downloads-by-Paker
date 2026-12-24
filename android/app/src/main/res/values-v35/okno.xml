@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- wspólny wygląd okna programów Paker; Android 15 i nowszy: treść pod paskiem stanu, a nie za nim -->
+<resources>
+    <style name="PakerOkno" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

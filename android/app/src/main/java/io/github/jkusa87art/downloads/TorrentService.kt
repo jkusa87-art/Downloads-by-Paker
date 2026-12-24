@@ -83,7 +83,7 @@ class TorrentService : Service() {
         val c = TorrentHub.texts ?: this
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, c.getString(R.string.torrents), NotificationManager.IMPORTANCE_LOW))
         try {
-            ServiceCompat.startForeground(this, 5, build(), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
+            ServiceCompat.startForeground(this, 5, build(), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST else 0)
         } catch (e: Exception) { stopSelf(startId); return START_NOT_STICKY }
         if (TorrentHub.get(this).activity().first == 0) { stopSelfResult(startId); return START_NOT_STICKY }
         if (wake == null) {

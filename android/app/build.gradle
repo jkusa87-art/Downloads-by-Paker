@@ -1,11 +1,11 @@
 plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
     namespace 'io.github.jkusa87art.downloads'
-    compileSdk 34
+    compileSdk 35
     defaultConfig {
         applicationId 'io.github.jkusa87art.downloads'
         minSdk 24
-        targetSdk 34
+        targetSdk 35
         // wersja z tagu wydania (np. v1.0.1 -> 1.0.1 / 10001)
         def vn = (project.findProperty('verName') ?: '0.6.5') as String
         def vp = vn.tokenize('.').collect { it as Integer }
