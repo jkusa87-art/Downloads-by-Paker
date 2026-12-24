@@ -1,5 +1,5 @@
-## 0.6.3
+## 0.6.4
 
-Na telefonie trzymanym bokiem u góry jest jedna cienka belka z logo, nazwą i ustawieniami, a pod nią ekran w dwóch kolumnach.
+Nowa ikona programu, taka sama jak na stronie: na telefonie, w Windows, w instalatorze i w samym programie.
 
-On a phone held sideways there is one slim bar with the logo, name and settings at the top, and the screen below it is split into two columns.
+New program icon, the same as on the website: on the phone, in Windows, in the installer and in the program itself.
