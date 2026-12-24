@@ -1,5 +1,5 @@
-## 0.6.2
+## 0.6.3
 
-Pasek na dole: ikona, nazwa programu i „Zobacz na PakerSoft.com” razem na środku, bez opisu, tak samo w pionie i w poziomie.
+Na telefonie trzymanym bokiem u góry jest jedna cienka belka z logo, nazwą i ustawieniami, a pod nią ekran w dwóch kolumnach.
 
-The bar at the bottom shows the icon, the program name and “See on PakerSoft.com” together in the centre, without a description, both upright and sideways.
+On a phone held sideways there is one slim bar with the logo, name and settings at the top, and the screen below it is split into two columns.

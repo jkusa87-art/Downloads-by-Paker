@@ -205,3 +205,16 @@ input[type=time]{background:var(--panel2);border:1px solid var(--line);border-ra
 #pgTel h3{margin:0 0 8px;font-size:15px}
 @media(max-width:700px){.telqr{grid-template-columns:1fr}#telQr{max-width:240px}}
 #pgTel .note{padding:0}#pgTel .telqr p{margin:0 0 10px}
+/* >>> telefon trzymany bokiem – standard Paker, wspolne/poziom.py */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
+  header { height: 44px !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 10px !important; flex-wrap: nowrap !important; gap: 9px; align-items: center; }
+  header img.logo { width: 30px !important; height: 30px !important; flex: none; }
+  header h1 { font-size: 15px !important; line-height: 1.2 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header small, header .brand p { font-size: 11px !important; line-height: 1.2 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header > div:not(.sp):not(#paker-bar) { min-width: 0; }
+  .foot { display: none !important; }
+  #pgList:has(> .addbar):has(> .lbox) { display: grid !important; grid-template-columns: 260px minmax(0, 1fr); grid-auto-rows: min-content; gap: 10px 12px; padding: 10px !important; min-height: 0; overflow: auto; }
+  #pgList > * { grid-column: 1; margin: 0 !important; min-width: 0; } #pgList > .lbox { grid-column: 2; grid-row: 1 / 20; height: calc(100dvh - 96px); overflow: auto; }
+  #pgList .addbar, #pgList .lhead { flex-wrap: wrap; gap: 8px; } #pgList .addbar textarea { flex: 1 1 100%; } #pgList .addbar .btn { flex: 1 1 auto; } #pgList .lhead .sp { display: none; }
+}
+/* <<< telefon trzymany bokiem */
