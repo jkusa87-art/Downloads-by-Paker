@@ -35,7 +35,7 @@ for n in $(seq 40); do
   if [[ "$got" == "$want" ]]; then
     sleep 4; adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; adb pull /sdcard/w.xml "$work/w.xml" >/dev/null
     grep -q 'text="Done"' "$work/w.xml" || fail 'Plik jest, ale lista nie pokazuje „Done”'
-    if adb logcat -d | grep -q 'FATAL EXCEPTION'; then fail 'Program się zamknął'; fi
+    if adb logcat -d | grep -q "Process: $pkg"; then fail 'Program się zamknął'; fi
     if adb shell dumpsys activity services $pkg | grep -q 'isForeground=true'; then fail 'Usługa działa mimo zakończenia'; fi
     echo 'Torrent na Androidzie OK'; exit 0
   fi
