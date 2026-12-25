@@ -1,7 +1,5 @@
-## 0.7.1
+## 0.7.2
 
-Nowy przycisk „Jak to działa”: krótkie instrukcje do obejrzenia lub przeczytania, na prawdziwych ekranach programu, w 14 językach. Pokazują pobieranie, torrenty, serwisy z logowaniem, sterowanie z telefonu i kanały RSS.
+Obsługa pilota telewizora: strzałki przechodzą po przyciskach, pomarańczowa ramka pokazuje, gdzie jesteś, a program ma kafelek na ekranie głównym Android TV. Koperta „Prześlij uwagi” jest dokładnie na środku kółka.
 
-Poprawione: na telefonie górna belka nie zasłania już okien programu.
-
-New “How it works” button: short guides to watch or read, made with the app's real screens, in 14 languages. Fixed: on phones the top bar no longer covers the app's windows.
+TV remote support: arrows move between buttons, an orange frame shows where you are, and the app has a tile on the Android TV home screen. The “Send feedback” envelope is exactly in the middle of its circle.
