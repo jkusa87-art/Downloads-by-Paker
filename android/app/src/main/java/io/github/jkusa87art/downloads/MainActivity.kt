@@ -90,7 +90,8 @@ class MainActivity : Activity() {
 
             // wszystko spoza aplikacji blokujemy (linki otwiera most openUrl)
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                request.url.toString() != APP_URL
+                request.url.toString() != APP_URL &&
+                    !(!request.isForMainFrame && request.url.scheme == "https" && request.url.host == "pakersoft.com") // instrukcja w ramce
         }
 
         web.webChromeClient = object : WebChromeClient() {

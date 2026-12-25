@@ -9,6 +9,8 @@
   const CODES = ["en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh"];
   const TAGLINE_KEY = "pobierze wszystko, szybko";
   const D = {
+    "Jak to działa": ["How it works", "So funktioniert es", "Comment ça marche", "Cómo funciona", "Come funziona", "Como funciona", "Zo werkt het", "Jak to funguje", "Ako to funguje", "Як це працює", "Как это работает", "Nasıl çalışır", "使用方法"],
+    "Do obejrzenia instrukcji potrzebny jest internet.": ["You need an internet connection to view the guide.", "Für die Anleitung wird eine Internetverbindung benötigt.", "Une connexion Internet est nécessaire pour voir le guide.", "Necesitas conexión a Internet para ver la guía.", "Per vedere la guida serve una connessione a Internet.", "É preciso internet para ver o guia.", "Voor de uitleg is een internetverbinding nodig.", "K zobrazení návodu je potřeba internet.", "Na zobrazenie návodu je potrebný internet.", "Для перегляду інструкції потрібен інтернет.", "Для просмотра инструкции нужен интернет.", "Kılavuzu görmek için internet gerekir.", "查看指南需要联网。"],
     "Statystyki": ["Statistics", "Statistik", "Statistiques", "Estadísticas", "Statistiche", "Estatísticas", "Statistieken", "Statistiky", "Štatistiky", "Статистика", "Статистика", "İstatistikler", "统计"],
     "7 dni": ["7 days", "7 Tage", "7 jours", "7 días", "7 giorni", "7 dias", "7 dagen", "7 dní", "7 dní", "7 днів", "7 дней", "7 gün", "7 天"],
     "30 dni": ["30 days", "30 Tage", "30 jours", "30 días", "30 giorni", "30 dias", "30 dagen", "30 dní", "30 dní", "30 днів", "30 дней", "30 gün", "30 天"],

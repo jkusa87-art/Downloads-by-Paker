@@ -243,3 +243,11 @@ input[type=time]{background:var(--panel2);border:1px solid var(--line);border-ra
   html body header :is(small, .brand p), html body header [data-tag]::after { content: attr(data-tag); display: block !important; font-size: 12px !important; font-weight: 400 !important; line-height: 1.25 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
 }
 /* <<< telefon trzymany bokiem */
+
+/* instrukcja „Jak to działa” – nad belką (1500) i ikonami (2000) */
+.guide{position:fixed;inset:0;z-index:2100;background:#0009;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.gbox{width:min(960px,100%);height:min(700px,100%);box-sizing:border-box;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:14px}
+.ghead{display:flex;align-items:center;justify-content:space-between}.ghead h2{margin:0;font-size:17px}
+.guide iframe{flex:1;min-height:0;width:100%;border:0}.toast{z-index:2200}
+/* okna nad górną belką: na telefonie zasłaniała ich górę */
+#dlg{z-index:2100}

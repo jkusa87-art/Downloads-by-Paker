@@ -42,9 +42,9 @@
     <div class="sp"></div>
     <select id="lang" style="width:auto" aria-label="${T('Język')}">${Object.keys(I.NAMES).map((c) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${I.NAMES[c]}</option>`).join('')}</select>
   </header>
-  ${desktop ? `<nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="list">${T('Pobieranie')}</button><button class="mtab" role="tab" data-tab="svc">${T('Serwisy')}</button><button class="mtab" role="tab" data-tab="rss">${T('Kanały RSS')}</button><button class="mtab" role="tab" data-tab="tel">${T('Telefon')}</button><button class="mtab" role="tab" data-tab="stat">${T('Statystyki')}</button></nav>` : ''}
+  ${desktop ? `<nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="list">${T('Pobieranie')}</button><button class="mtab" role="tab" data-tab="svc">${T('Serwisy')}</button><button class="mtab" role="tab" data-tab="rss">${T('Kanały RSS')}</button><button class="mtab" role="tab" data-tab="tel">${T('Telefon')}</button><button class="mtab" role="tab" data-tab="stat">${T('Statystyki')}</button><button class="mtab" id="howTo" type="button">${T('Jak to działa')}</button></nav>` : ''}
   <div class="wrap" id="pgList">
-    ${supported ? '' : `<div class="note warnbox">${T('Pobieranie jest dostępne w programie na komputer i na Androidzie – przeglądarka nie pozwala zapisywać plików z dowolnych adresów.')}</div>`}
+    ${supported ? '' : `<div class="note warnbox">${T('Pobieranie jest dostępne w programie na komputer i na Androidzie – przeglądarka nie pozwala zapisywać plików z dowolnych adresów.')}</div>`}${desktop ? '' : `<div class="row"><button class="btn sm" id="howTo" type="button">${T('Jak to działa')}</button></div>`}
     <div class="addbar"${supported ? '' : ' hidden'}>
       <textarea id="uUrls" rows="1" spellcheck="false" autocomplete="off" aria-label="${T('Adresy (jeden w wierszu)')}" placeholder="${torrents ? T('Wklej adres pliku albo link magnet') : T('Wklej adresy http lub https…')}"></textarea>
       <button class="btn pri" id="bAdd">${T('Pobierz')}</button><button class="btn" id="bPaste">${T('Wklej ze schowka')}</button>
@@ -91,6 +91,18 @@
     t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
   }
   $('#lang').onchange = (e) => { store.set('lang', e.target.value); location.reload(); };
+
+  /* ====================== instrukcja „Jak to działa” (wspólna: pakersoft.com/pomoc) ====================== */
+  $('#howTo').onclick = () => {
+    const title = T('Jak to działa');
+    if (!navigator.onLine) { toast(T('Do obejrzenia instrukcji potrzebny jest internet.')); return; }
+    const on = $('.mtab.on'), g = { svc: 2, tel: 3, rss: 4 }[on && on.dataset.tab] || 0;
+    const d = document.createElement('div'); d.className = 'guide'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', title);
+    d.innerHTML = `<div class="gbox"><div class="ghead"><h2>${title}</h2><button class="btn sm" aria-label="${T('Zamknij')}">✕</button></div><iframe title="${title}" src="https://pakersoft.com/pomoc/?app=downloads&amp;embed=1&amp;g=${g}&amp;lang=${LANG}&amp;theme=${document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}"></iframe></div>`;
+    const key = (e) => { if (e.key === 'Escape') close(); }, close = () => { d.remove(); document.removeEventListener('keydown', key); $('#howTo').focus(); };
+    document.addEventListener('keydown', key); d.onclick = (e) => { if (e.target === d || e.target.closest('.ghead .btn')) close(); };
+    document.body.appendChild(d); $('.ghead .btn', d).focus();
+  };
 
   /* ---------- mostek do platformy ---------- */
   const parse = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
@@ -274,11 +286,11 @@
     });
 
     /* zakładki i okno serwisu; strona serwisu leży nad programem, więc chowamy ją pod ustawieniami i oknami */
-    const showTab = (n) => { if (n === 'svc') icons(); for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; $('#pgRss').hidden = n !== 'rss'; $('#pgTel').hidden = n !== 'tel'; $('#pgStat').hidden = n !== 'stat'; if (n === 'stat') statistics(); if (n === 'tel') tel(); else if (pairing) { pairing = false; window.paker.phone('cancel'); drawQr(null); } if (n === 'rss') feeds(); place(); };
+    const showTab = (n) => { if (n === 'svc') icons(); for (const b of document.querySelectorAll('.mtab[data-tab]')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; $('#pgRss').hidden = n !== 'rss'; $('#pgTel').hidden = n !== 'tel'; $('#pgStat').hidden = n !== 'stat'; if (n === 'stat') statistics(); if (n === 'tel') tel(); else if (pairing) { pairing = false; window.paker.phone('cancel'); drawQr(null); } if (n === 'rss') feeds(); place(); };
     let opened = false, canBack = false;
     const home = () => { opened = false; $('#svcHome').hidden = false; $('#svcView').hidden = true; window.paker.svcNav('close'); };
     /* drugie kliknięcie w „Serwisy” też wraca do listy */
-    for (const b of document.querySelectorAll('.mtab')) b.onclick = () => { if (b.dataset.tab === 'svc' && opened && !$('#pgSvc').hidden) home(); showTab(b.dataset.tab); };
+    for (const b of document.querySelectorAll('.mtab[data-tab]')) b.onclick = () => { if (b.dataset.tab === 'svc' && opened && !$('#pgSvc').hidden) home(); showTab(b.dataset.tab); };
     const icons = async () => { let l = {}; try { l = await window.paker.svcIcons(); } catch (e) { /* zostają litery */ } for (const [id, u] of Object.entries(l)) { const i = $(`.tile[data-s="${id}"] i`); if (i && i.dataset.v !== u) { i.dataset.v = u; i.className = 'real'; const m = new Image(); m.src = u; m.alt = ''; i.replaceChildren(m); } } };
     place = () => {
       const a = $('#svcArea'), show = opened && !$('#pgSvc').hidden && !$('#paker-set') && !$('#dlg'), r = show ? a.getBoundingClientRect() : null;
