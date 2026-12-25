@@ -1,6 +1,6 @@
 {
   "name": "downloads-by-paker",
-  "version": "0.6.8",
+  "version": "0.7.0",
   "description": "Downloader and Torrent by Paker — downloads everything, fast",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",
@@ -34,6 +34,8 @@
       "dodatki.js",
       "wiazanie.js",
       "pilot.js",
+      "statystyki.js",
+      "przenoszenie.js",
       "telefon/**/*"
     ],
     "win": {

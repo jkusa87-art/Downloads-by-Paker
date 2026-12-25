@@ -50,6 +50,7 @@ jobs:
           npm run dist -- --publish never
           node ../tests/torrent.cjs
           node ../tests/dodatki.cjs
+          node ../tests/statystyki.cjs
           node ../tests/telefon-vpn.cjs
           node ../tests/kojarzenie.cjs
           node ../tests/ikony.cjs

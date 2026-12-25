@@ -42,7 +42,7 @@
     <div class="sp"></div>
     <select id="lang" style="width:auto" aria-label="${T('Język')}">${Object.keys(I.NAMES).map((c) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${I.NAMES[c]}</option>`).join('')}</select>
   </header>
-  ${desktop ? `<nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="list">${T('Pobieranie')}</button><button class="mtab" role="tab" data-tab="svc">${T('Serwisy')}</button><button class="mtab" role="tab" data-tab="rss">${T('Kanały RSS')}</button><button class="mtab" role="tab" data-tab="tel">${T('Telefon')}</button></nav>` : ''}
+  ${desktop ? `<nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="list">${T('Pobieranie')}</button><button class="mtab" role="tab" data-tab="svc">${T('Serwisy')}</button><button class="mtab" role="tab" data-tab="rss">${T('Kanały RSS')}</button><button class="mtab" role="tab" data-tab="tel">${T('Telefon')}</button><button class="mtab" role="tab" data-tab="stat">${T('Statystyki')}</button></nav>` : ''}
   <div class="wrap" id="pgList">
     ${supported ? '' : `<div class="note warnbox">${T('Pobieranie jest dostępne w programie na komputer i na Androidzie – przeglądarka nie pozwala zapisywać plików z dowolnych adresów.')}</div>`}
     <div class="addbar"${supported ? '' : ' hidden'}>
@@ -57,7 +57,7 @@
       <span class="note" id="dSum"></span><span class="sp"></span>${torrents ? `<button class="btn sm" id="bSlow" aria-pressed="false" title="${T('Wolniejsze pobieranie i wysyłanie, żeby internet działał płynnie')}">🐢 ${T('Tryb wolny')}</button>` : ''}${desktop ? `<label class="aft" id="aftBox" hidden>${T('Po zakończeniu:')} <select id="aft"><option value="">${T('nic nie rób')}</option><option value="quit">${T('zamknij program')}</option><option value="sleep">${T('uśpij komputer')}</option><option value="off">${T('wyłącz komputer')}</option></select></label>` : ''}
       <button class="btn sm" id="bOpenDir">${T(android ? 'Otwórz folder Pobrane' : 'Otwórz folder')}</button><button class="btn sm" id="bClear">${T('Wyczyść gotowe')}</button></div>
     <div class="lbox"${supported ? '' : ' hidden'}><div id="dlist" aria-live="off"></div>
-      <div class="hint" id="dEmpty"><img src="icon.png" alt="" width="84" height="84"><b>${T('Lista jest pusta')}</b><span>${desktop ? T('Wklej adres u góry albo przeciągnij tu plik .torrent.') : torrents ? T('Wklej adres u góry albo otwórz plik .torrent.') : T('Brak pobierań. Dodaj adres powyżej.')}</span></div></div>
+      <div class="hint" id="dEmpty"><img src="icon.png" alt="" width="84" height="84"><b>${T('Lista jest pusta')}</b><span>${desktop ? T('Wklej adres u góry albo przeciągnij tu plik .torrent.') : torrents ? T('Wklej adres u góry albo otwórz plik .torrent.') : T('Brak pobierań. Dodaj adres powyżej.')}</span>${desktop ? `<button class="btn" id="bQb" hidden>${T('Przenieś torrenty z qBittorrenta')}</button>` : ''}</div></div>
   </div>
   ${desktop ? `<div class="wrap" id="pgSvc" hidden>
     <div id="svcHome"><p class="lead">${T('Wybierz serwis i zaloguj się na jego stronie. Plik, który tam pobierzesz, trafi na listę w tym programie. Wysyłasz pliki tak samo jak w przeglądarce.')}</p>
@@ -77,7 +77,11 @@
     <div id="telBox" hidden><div class="telqr"><div id="telQr"><button class="btn pri" id="telNew">${T('Połącz telefon')}</button></div>
       <div><p id="telTip">${T('Naciśnij „Połącz telefon” i zeskanuj kod aparatem w telefonie.')}</p><label class="fld" id="telNetBox" hidden><span class="lbl">${T('Sieć')}</span><select id="telNet"></select></label>
         <p class="note">${T('Gdy Windows zapyta o dostęp do sieci, zezwól tylko w sieciach prywatnych.')}</p><p class="note">${T('Włączaj tylko w swojej sieci domowej. Polecenia przyjmujemy wyłącznie od połączonych telefonów, ale nazwy na liście nie są szyfrowane.')}</p></div></div>
-      <h3>${T('Połączone telefony')}</h3><div id="telList"></div></div></div>` : ''}
+      <h3>${T('Połączone telefony')}</h3><div id="telList"></div></div></div>
+  <div class="wrap" id="pgStat" hidden><div class="stt" id="stT"></div>
+    <div class="stc"><div class="lhead"><span class="chips" id="stR"><button class="chip" data-n="7">${T('7 dni')}</button><button class="chip on" data-n="30">${T('30 dni')}</button><button class="chip" data-n="12">${T('12 miesięcy')}</button></span><span class="stl"><i class="d"></i>${T('Pobrano')} <i class="u"></i>${T('Wysłano')}</span><span class="sp"></span><button class="btn sm" id="stX">${T('Wyzeruj')}</button></div>
+      <div id="stG"></div></div>
+    <p class="note" id="stN"></p></div>` : ''}
   ${supported ? '' : `<div class="foot">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div>`}`;
 
   const setOpts = async (o) => { if (desktop) await window.paker.dlOpts(o); else window.PakerAndroid.dlOpts(JSON.stringify(o)); await refresh(); };
@@ -270,7 +274,7 @@
     });
 
     /* zakładki i okno serwisu; strona serwisu leży nad programem, więc chowamy ją pod ustawieniami i oknami */
-    const showTab = (n) => { if (n === 'svc') icons(); for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; $('#pgRss').hidden = n !== 'rss'; $('#pgTel').hidden = n !== 'tel'; if (n === 'tel') tel(); else if (pairing) { pairing = false; window.paker.phone('cancel'); drawQr(null); } if (n === 'rss') feeds(); place(); };
+    const showTab = (n) => { if (n === 'svc') icons(); for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#pgList').hidden = n !== 'list'; $('#pgSvc').hidden = n !== 'svc'; $('#pgRss').hidden = n !== 'rss'; $('#pgTel').hidden = n !== 'tel'; $('#pgStat').hidden = n !== 'stat'; if (n === 'stat') statistics(); if (n === 'tel') tel(); else if (pairing) { pairing = false; window.paker.phone('cancel'); drawQr(null); } if (n === 'rss') feeds(); place(); };
     let opened = false, canBack = false;
     const home = () => { opened = false; $('#svcHome').hidden = false; $('#svcView').hidden = true; window.paker.svcNav('close'); };
     /* drugie kliknięcie w „Serwisy” też wraca do listy */
@@ -329,6 +333,44 @@
     $('#telOn').onchange = async (e) => { pairing = false; drawQr(null); tel(await window.paker.phone('set', e.target.checked)); };
     $('#telList').onclick = async (e) => { const b = e.target.closest('[data-del]'); if (b) tel(await window.paker.phone('remove', b.dataset.del)); };
     setInterval(() => { if (!$('#pgTel').hidden) tel(); }, 15000);
+
+    /* ---------- statystyki ---------- */
+    let range = 30, statSig = '';
+    const isoDay = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    async function statistics() {
+      const v = await window.paker.stats(); if (!v) return; const sig = JSON.stringify(v) + range; if (sig === statSig) return; statSig = sig;
+      const B = D.fmtBytes, when = (t, o) => new Intl.DateTimeFormat(LANG, o || { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(t));
+      const card = (t, x) => `<div class="stb"><span>${T(t)}</span><b><i class="d"></i>${esc(B(x.down))}</b><em><i class="u"></i>${esc(B(x.up))}</em></div>`;
+      $('#stT').innerHTML = card('Dziś', v.today) + card('Ostatnie 7 dni', v.week) + card('Ostatnie 30 dni', v.month) + card('Łącznie', v.all);
+      const now = new Date(v.day + 'T12:00:00'), bars = [];
+      if (range === 12) for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1, 12), k = isoDay(d).slice(0, 7), x = [0, 0]; for (const [n, y] of Object.entries(v.days)) if (n.startsWith(k)) { x[0] += y[0]; x[1] += y[1]; } bars.push([when(d, { month: 'short' }), when(d, { month: 'long', year: 'numeric' }), x]); }
+      else for (let i = range - 1; i >= 0; i--) { const d = new Date(now); d.setDate(d.getDate() - i); bars.push([range === 7 || (range - 1 - i) % 5 === 4 || i === range - 1 ? when(d, range === 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' }) : '', when(d), v.days[isoDay(d)] || [0, 0]]); }
+      const max = Math.max(...bars.map((b) => Math.max(b[2][0], b[2][1])));
+      const px = (n) => (n > 0 ? Math.max(1.5, n / max * 100) : 0);
+      $('#stG').innerHTML = max ? `<div class="stm">${esc(B(max))}</div><div class="stg" role="img" aria-label="${T('Statystyki')}">${bars.map((b) => `<div class="stk" title="${esc(b[1])}\n↓ ${esc(B(b[2][0]))}\n↑ ${esc(B(b[2][1]))}"><div class="stz"><i class="d" style="height:${px(b[2][0])}%"></i><i class="u" style="height:${px(b[2][1])}%"></i></div><small>${esc(b[0])}</small></div>`).join('')}</div>` : `<div class="hint"><img src="icon.png" alt="" width="84" height="84"><b>${T('Jeszcze nic tu nie ma')}</b><span>${T('Liczby pojawią się po pierwszym pobieraniu.')}</span></div>`;
+      $('#stN').textContent = [v.peak ? T('Rekord prędkości: {s} ({d})', { s: D.fmtSpeed(v.peak), d: when(v.peakAt) }) : '', v.best ? T('Najwięcej jednego dnia: {s} ({d})', { s: B(v.best.down), d: when(v.best.day + 'T12:00:00') }) : '', T('Liczone od {d}, tylko na tym komputerze.', { d: when(v.since) })].filter(Boolean).join(' · ');
+    }
+    $('#stR').onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b) return; range = +b.dataset.n; for (const x of $('#stR').children) x.classList.toggle('on', x === b); statistics(); };
+    $('#stX').onclick = () => { const d = dialog(`<h3>${T('Wyzerować statystyki?')}</h3><p class="note">${T('Lista pobierania i pliki zostaną bez zmian.')}</p><div class="row end"><button class="btn" data-x="no">${T('Anuluj')}</button><button class="btn pri" data-x="ok">${T('Wyzeruj')}</button></div>`); $('[data-x=no]', d.el).onclick = d.close; $('[data-x=ok]', d.el).onclick = async () => { await window.paker.stats('reset'); d.close(); statistics(); }; };
+    setInterval(() => { if (!$('#pgStat').hidden) statistics(); }, 2000);
+
+    /* ---------- przeniesienie z qBittorrenta ---------- */
+    async function moveQb() {
+      let f = await window.paker.qbFind();
+      const d = dialog(`<h3>${T('Przenieś torrenty z qBittorrenta')}</h3><p id="qbS"></p><p class="note">${T('Zamknij najpierw qBittorrenta. Gotowe pliki zostają na swoim miejscu, a zaczęte torrenty pobierzesz dalej tutaj. Lista w qBittorrencie się nie zmieni.')}</p>
+        <label class="chk"><input type="checkbox" id="qbSeed"> <span>${T('Gotowe torrenty dalej udostępniaj')}</span></label><div id="qbR" class="files" hidden></div>
+        <div class="row end"><button class="btn" data-x="dir">${T('Wskaż folder')}</button><button class="btn" data-x="no">${T('Anuluj')}</button><button class="btn pri" data-x="ok">${T('Przenieś')}</button></div>`);
+      const q = (x) => $(`[data-x=${x}]`, d.el), show = () => { $('#qbS', d.el).textContent = f && f.count ? T('Znaleziono torrentów: {n}', { n: f.count }) : T('Nie znaleziono listy qBittorrenta. Wskaż jego folder BT_backup.'); q('ok').disabled = !(f && f.count); }; show();
+      q('no').onclick = d.close; q('dir').onclick = async () => { f = await window.paker.qbFind(true); show(); };
+      q('ok').onclick = async () => {
+        for (const x of d.el.querySelectorAll('button,input')) x.disabled = true; $('#qbS', d.el).textContent = T('Przenoszenie…'); const o = await window.paker.qbGo($('#qbSeed', d.el).checked); await refresh();
+        if (!o || !o.ok) { $('#qbS', d.el).textContent = T('Nie udało się przenieść torrentów'); q('no').disabled = false; q('no').textContent = T('Zamknij'); return; }
+        $('#qbS', d.el).textContent = [T('Gotowe: {n}', { n: o.done }), T('Do dokończenia: {n}', { n: o.part }), o.dup ? T('Już były na liście: {n}', { n: o.dup }) : '', o.skipped.length ? T('Pominięte: {n}', { n: o.skipped.length }) : ''].filter(Boolean).join(' · ');
+        for (const x of d.el.querySelectorAll('.chk,.note')) x.hidden = true; q('dir').hidden = q('ok').hidden = true; q('no').disabled = false; q('no').textContent = T('Zamknij');
+        if (o.skipped.length) { const W = { files: 'nie ma plików na dysku', space: 'za mało miejsca na dysku', desc: 'nie da się odczytać opisu' }; $('#qbR', d.el).hidden = false; $('#qbR', d.el).innerHTML = o.skipped.map((x) => `<div class="fi"><span>${esc(x.name)}</span><em>${T(W[x.why])}</em></div>`).join(''); }
+      };
+    }
+    window.pakerQb = moveQb; $('#bQb').onclick = moveQb; window.paker.qbFind().then((f) => { $('#bQb').hidden = !(f && f.count); });
 
     /* ---------- tworzenie torrenta ---------- */
     $('#bMake').onclick = () => {
@@ -408,7 +450,7 @@
         <div class="two">${num('torConns', 'Najwięcej połączeń', 10, 500)}${num('port', 'Port (0 = dowolny)', 0, 65535)}</div>
         ${chk('upnp', 'Otwieraj port w routerze sam (UPnP, NAT-PMP)')}${chk('dht', 'Szukaj źródeł także poza trackerami (DHT, PEX)')}${chk('encrypt', 'Szyfruj połączenia, gdy druga strona to potrafi')}`)}
       ${desktop ? `${typeof o.torFile === 'boolean' ? `<label class="chk"><input type="checkbox" id="uTor"${o.torFile ? ' checked' : ''}> ${T('Otwieraj pliki .torrent w tym programie')}</label>` : ''}<label class="chk"><input type="checkbox" id="uMag"${o.magnet ? ' checked' : ''}> ${T('Otwieraj linki magnet w tym programie')}</label>
-      <div class="row"><button class="btn sm" id="bOut">${T('Wyloguj ze wszystkich serwisów')}</button></div>` : ''}
+      <div class="row"><button class="btn sm" id="bOut">${T('Wyloguj ze wszystkich serwisów')}</button><button class="btn sm" id="bQb2">${T('Przenieś torrenty z qBittorrenta')}</button></div>` : ''}
       <div class="note">${T('Program łączy się tylko z adresami, które sam dodasz. Pamiętaj o prawach autorskich pobieranych treści.')}</div></div>`;
     host.querySelector('.set').addEventListener('change', (e) => {
       const el = e.target, d = el.dataset;
@@ -424,6 +466,7 @@
     $('#bWatch', host).onclick = () => wat(true); $('#bWatchOff', host).onclick = () => wat(false);
     if ($('#uTor', host)) $('#uTor', host).onchange = (e) => window.paker.dlTorFile(e.target.checked).then((on) => { e.target.checked = on; return refresh(); });
     $('#uMag', host).onchange = (e) => window.paker.dlMagnet(e.target.checked).then(refresh);
+    $('#bQb2', host).onclick = () => { const x = $('#paker-set .ps-x'); if (x) x.click(); window.pakerQb(); };
     $('#bOut', host).onclick = async () => { await window.paker.svcLogout(); window.pakerSvcHome(); toast(T('Wylogowano')); };
   }
   if ($('#bSlow')) $('#bSlow').onclick = async () => { await setOpts({ altOn: !(state.opts || {}).altOn }); if ((state.opts || {}).slow && !(state.opts || {}).altOn) toast(T('Tryb wolny działa teraz z harmonogramu')); };

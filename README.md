@@ -77,6 +77,8 @@ Menedżer pobierania z rodziny Paker.
 | Sterowanie listą z telefonu w domowym Wi‑Fi | ✔ | — |
 | Tworzenie torrentów | ✔ | — |
 | Torrenty tylko przez wybrane połączenie (VPN) | ✔ | — |
+| Statystyki: dziś, 7 i 30 dni, łącznie, wykres i rekordy | ✔ | — |
+| Przeniesienie torrentów z qBittorrenta | ✔ | — |
 | Układanie w folderach: Filmy, Muzyka, Programy… | ✔ | — |
 | Folder obserwowany na pliki .torrent | ✔ | — |
 | Sprawdzanie programów w Microsoft Defender | ✔ (Windows) | — |

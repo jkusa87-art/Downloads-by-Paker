@@ -15,6 +15,8 @@ const { createFeeds } = require('./kanaly.js');
 const X = require('./dodatki.js');
 const createBinding = require('./wiazanie.js');
 const createPhone = require('./pilot.js');
+const createStats = require('./statystyki.js');
+const Q = require('./przenoszenie.js');
 const os = require('os');
 const http = require('http');
 const https = require('https');
@@ -143,6 +145,15 @@ else {
   const watch = X.createWatch({ fs, path, add: addTorrentFile });
   const after = X.createAfter((what) => tell({ after: what }));
   const everything = () => getEngine().list().items.concat(getTorrents().list(), services ? services.list() : []);
+  /* statystyki: co 2 sekundy dopisujemy to, co przybyło */
+  const stats = createStats({ fs, path, file: path.join(app.getPath('userData'), 'statystyki.json') });
+  const measure = () => { const web = getEngine().list().items.concat(services ? services.list() : []), tor = getTorrents().list(); stats.sample(web, getTorrents().moved(), web.concat(tor).reduce((a, i) => a + (i.status === 'downloading' ? i.speed || 0 : 0), 0)); };
+  app.whenReady().then(() => { measure(); setInterval(measure, 2000); });
+  ipcMain.handle('stats', (e, a) => { if (!trusted(e)) return null; if (a === 'reset') stats.reset(); return stats.view(); });
+  /* przeniesienie z qBittorrenta: folder znaleziony samodzielnie albo wskazany w oknie systemowym */
+  let qb = null;
+  ipcMain.handle('qbFind', (e, ask) => { if (!trusted(e)) return null; if (!ask) { qb = Q.find({ fs, path, env: process.env, home: os.homedir(), platform: process.platform }); return qb; } return askDir(qb ? qb.dir : app.getPath('home')).then((d) => { if (!d) return qb; qb = Q.locate(fs, path, d) || { dir: d, count: 0 }; return qb; }); });
+  ipcMain.handle('qbGo', async (e, seed) => { if (!trusted(e) || !qb || !qb.count) return null; return getTorrents().importQb(qb.dir, { seed: seed === true }); });
   let scanning = false, scanner = null; const began = Date.now();
   async function scanDone() {
     if (process.platform !== 'win32' || !prog.scan || scanning) return;
@@ -250,7 +261,7 @@ else {
     if (r.canceled || !r.filePaths[0]) return false;
     return getEngine().setDir(r.filePaths[0]);
   });
-  app.on('before-quit', () => { try { phone.stop(); if (preview) preview.stop(); if (services) services.stopAll(); if (torrents) torrents.stopAll(); if (dlEngine) dlEngine.stopAll(); } catch (x) { /* zamykanie */ } });
+  app.on('before-quit', () => { try { phone.stop(); if (preview) preview.stop(); if (services) services.stopAll(); if (torrents) { torrents.stopAll(); measure(); } stats.save(); if (dlEngine) dlEngine.stopAll(); } catch (x) { /* zamykanie */ } });
 
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => { cb(false) });

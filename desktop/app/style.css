@@ -205,6 +205,16 @@ input[type=time]{background:var(--panel2);border:1px solid var(--line);border-ra
 #pgTel h3{margin:0 0 8px;font-size:15px}
 @media(max-width:700px){.telqr{grid-template-columns:1fr}#telQr{max-width:240px}}
 #pgTel .note{padding:0}#pgTel .telqr p{margin:0 0 10px}
+/* 0.7: statystyki */
+#pgStat i.d,#pgStat i.u{background:var(--acc)}#pgStat i.u{background:#3b8fe0}
+.stt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}.stb{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.stb span{color:var(--mut);font-size:13px}.stb b{font-size:20px;line-height:1.25}.stb em{font-style:normal;font-size:14px;color:var(--mut)}.stb :is(b,em) i,.stl i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+.stc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.stl{font-size:13px;color:var(--mut)}.stl i.u{margin-left:12px}
+.stm{font-size:12px;color:var(--mut);border-bottom:1px dashed var(--line);margin-top:10px}.stg{display:flex;gap:3px;height:clamp(110px,calc(100vh - 430px),300px)}
+.stk{flex:1;min-width:0;display:flex;flex-direction:column}.stk:hover .stz{background:var(--panel2)}.stz{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:1px;border-bottom:1px solid var(--line);min-height:0}.stz i{flex:1;max-width:22px;border-radius:3px 3px 0 0}
+.stk small{height:18px;font-size:11px;line-height:18px;color:var(--mut);white-space:nowrap;display:flex;justify-content:center;overflow:visible}
+@media(max-width:860px){.stt{gap:8px;margin-bottom:8px}.stb{padding:8px 10px}.stb b{font-size:16px}.stb em{font-size:13px}.stg{height:clamp(90px,calc(100vh - 415px),300px)}}
+@media(max-width:560px){.stt{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* >>> telefon trzymany bokiem – standard Paker, wspolne/poziom.py */
 @media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
   header { height: 44px !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 10px !important; flex-wrap: nowrap !important; gap: 9px; align-items: center; }
