@@ -1,0 +1,45 @@
+name: Catalogue dependency audit (no publication)
+on:
+  push:
+    branches: ['audit-catalog-downloads-2026-12-28']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, supported-runtime]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve candidate only, without lifecycle scripts
+        working-directory: desktop
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -euo pipefail
+          if [ "$VARIANT" = "supported-runtime" ]; then
+            node -e 'const fs=require("fs"), p=require("./package.json"); p.devDependencies.electron="45.8.2"; p.devDependencies["electron-builder"]="26.18.0"; fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+          test -s package-lock.json
+          node -e 'const p=require("./package-lock.json"); console.log("Electron:",p.packages["node_modules/electron"].version,"builder:",p.packages["node_modules/electron-builder"].version)'
+      - name: Record actual advisories without running package scripts
+        working-directory: desktop
+        run: |
+          set -euo pipefail
+          mkdir -p audit-results
+          cp package.json package-lock.json audit-results/
+          npm audit --json --ignore-scripts > audit-results/audit-all.json || test "$?" -eq 1
+          npm audit --omit=dev --json --ignore-scripts > audit-results/audit-prod.json || test "$?" -eq 1
+          node -e 'for(const n of ["all","prod"]){const a=require("./audit-results/audit-"+n+".json"); if(!a.metadata||!a.metadata.vulnerabilities||a.error)throw Error("audit unavailable"); console.log(n,JSON.stringify(a.metadata.vulnerabilities)); console.log(Object.keys(a.vulnerabilities||{}).join(", "));}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit-${{ matrix.variant }}
+          path: desktop/audit-results/
+          if-no-files-found: error
