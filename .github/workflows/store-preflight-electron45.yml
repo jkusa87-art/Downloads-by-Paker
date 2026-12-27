@@ -1,0 +1,79 @@
+{
+  "name": "Downloads-by-Paker — Store isolated preflight (no publication)",
+  "on": {
+    "push": {
+      "branches": [
+        "store-preflight-electron45-20261227"
+      ],
+      "paths": [
+        ".github/workflows/store-preflight-electron45.yml",
+        "desktop/package.json"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "store-preflight-Downloads-by-Paker",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "review": {
+      "if": "github.repository == 'jkusa87-art/Downloads-by-Paker' && github.ref == 'refs/heads/store-preflight-electron45-20261227'",
+      "runs-on": "windows-latest",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/setup-node@v4",
+          "with": {
+            "node-version": 22
+          }
+        },
+        {
+          "name": "Resolve dependencies and audit without suppressing advisories",
+          "shell": "pwsh",
+          "working-directory": "desktop",
+          "run": "$ErrorActionPreference='Stop'\nnpm install --no-audit --no-fund\nif($LASTEXITCODE -ne 0){throw 'Dependency installation failed'}\nif((node -p \"require('electron/package.json').version\") -ne '45.8.2'){throw 'Electron version mismatch'}\nnpm audit --omit=dev --json | Set-Content -Encoding UTF8 ../review-audit-production.json\n$prod=$LASTEXITCODE\nnpm audit --json | Set-Content -Encoding UTF8 ../review-audit-full.json\n$full=$LASTEXITCODE\nWrite-Host \"Audit exit: production=$prod full=$full\"\n$a=Get-Content ../review-audit-full.json -Raw|ConvertFrom-Json\n$a.metadata.vulnerabilities|ConvertTo-Json -Compress|Write-Host\nif($a.vulnerabilities){$a.vulnerabilities.PSObject.Properties|ForEach-Object{Write-Host (\"Advisory: \"+$_.Name+\" severity=\"+$_.Value.severity+\" range=\"+$_.Value.range)}}\nif($prod -ne 0 -or $full -ne 0){throw 'Dependency audit requires review'}"
+        },
+        {
+          "name": "Existing offline functional regressions",
+          "shell": "pwsh",
+          "working-directory": "desktop",
+          "run": "$ErrorActionPreference='Stop'\nnode sync.js\nif($LASTEXITCODE -ne 0){throw 'Synchronization failed'}\nforeach($test in @('test.js','torrent.cjs','dodatki.cjs','statystyki.cjs','telefon-vpn.cjs','kojarzenie.cjs','ikony.cjs')){node \"../tests/$test\";if($LASTEXITCODE -ne 0){throw \"Regression failed: $test\"}}"
+        },
+        {
+          "name": "Build Windows layout without publication",
+          "shell": "pwsh",
+          "working-directory": "desktop",
+          "env": {
+            "CSC_IDENTITY_AUTO_DISCOVERY": "false"
+          },
+          "run": "$ErrorActionPreference='Stop'\nnpm run dist:win -- --publish never\nif($LASTEXITCODE -ne 0){throw 'Build failed'}"
+        },
+        {
+          "name": "Actual packaged application test in disposable Windows runner",
+          "shell": "pwsh",
+          "run": "$ErrorActionPreference='Stop'\n$exe=Join-Path $PWD 'desktop/dist/win-unpacked/Downloads by Paker.exe'\n$p=Start-Process $exe -ArgumentList '--proba-torrentow' -PassThru\nif(-not $p.WaitForExit(90000)){$p.Kill();throw 'Packaged torrent test timed out'}\nif($p.ExitCode -ne 0){throw \"Packaged synthetic torrent test failed: $($p.ExitCode)\"}\nWrite-Host 'PASS: packaged executable synthetic torrent regression (not MSIX installation)'"
+        },
+        {
+          "name": "Retain audit and lock evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "store-preflight-review-evidence",
+            "path": "review-audit-*.json\ndesktop/package-lock.json",
+            "if-no-files-found": "warn",
+            "retention-days": 7
+          }
+        }
+      ]
+    }
+  }
+}
