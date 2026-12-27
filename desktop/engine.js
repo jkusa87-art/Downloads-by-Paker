@@ -5,7 +5,7 @@ const UA = 'PakerDownloads/0.2 (+https://pakersoft.com/)';
 const KNOWN = new Set(['badurl', 'redirect', 'downgrade', 'timeout', 'disk', 'short', 'badresp', 'sha', 'toolarge']);
 
 module.exports = function createEngine(deps) {
-  const { core, fs, path, http, https, crypto, stateFile, defaultDir, onChange } = deps, place = deps.place || ((d) => d);
+  const { core, fs, path, http, https, crypto, stateFile, defaultDir, onChange } = deps, place = deps.place || ((d) => d), retryMs = deps.retryMs || 30 * 60000;
   const fsp = fs.promises;
   const opts = { conns: 4, active: 3, limit: 0 };
   let dir = defaultDir;
@@ -126,10 +126,20 @@ module.exports = function createEngine(deps) {
     });
   }
   async function runSeg(item, g, R) {
-    let tries = 0;
+    /* Liczą się tylko nieudane próby z rzędu: przy wielkim pliku połączenie może się zrywać dziesiątki razy, a każde dokłada kolejny kawałek.
+       Brak sieci trzymamy do pół godziny, błędy serwera krócej. */
+    let tries = 0, since = 0;
     while (!R.stop && !core.segDone(g)) {
+      if (!item.ranges && g.pos > g.s) { bump(item, g.s - g.pos); g.pos = g.s; } // serwer bez wznawiania wysyła plik zawsze od początku
+      const at = g.pos;
       try { await segOnce(item, g, R); }
-      catch (e) { if (R.stop) return; if (e.fatal || ++tries > 4) throw e; await sleep(600 * tries); }
+      catch (e) {
+        if (R.stop) return; if (e.fatal) throw e;
+        if (item.ranges && g.pos > at) { tries = 0; since = 0; } since = since || Date.now(); tries++;
+        const net = !/^(http\d{3}|badresp|redirect|downgrade|toolarge)$/.test(e.code || '');
+        if (item.ranges && net ? tries > 8 && Date.now() - since > retryMs : tries > (net ? 4 : 8)) throw e;
+        for (let w = Math.min(15000, 600 * tries); w > 0 && !R.stop; w -= 300) await sleep(Math.min(300, w));
+      }
     }
   }
   function hashFile(p) {

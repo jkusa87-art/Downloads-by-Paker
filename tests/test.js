@@ -192,6 +192,15 @@ const waitFor = async (fn, ms, what) => { const t = Date.now(); for (;;) { const
   { const sf = path.join(tmp, 'bad.json'); fs.writeFileSync(sf, '{"items":[{"id":"d1","url":"file:///x"},null,{"id":5}],"dir":7}');
     const eng = createEngine({ core: D, fs, path, http, https, crypto, stateFile: sf, defaultDir: tmp }); assert.strictEqual(eng.list().items.length, 0); eng.stopAll(); }
 
+  /* zrywające się połączenie: dziesiątki wznowień w tym samym miejscu, a bez wznawiania zawsze od początku (bez uszkodzonego pliku) */
+  { const data = crypto.randomBytes(3e6), n = {}, bad = http.createServer((q, r) => {
+      const k = q.url, m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || ''); n[k] = (n[k] || 0) + 1;
+      if (k === '/bez.bin') { r.writeHead(200, { 'content-length': data.length }); if (!m && n[k] === 2) { r.write(data.subarray(0, 1e6)); return setTimeout(() => r.destroy(), 200); } return r.end(data); }
+      const a = m ? +m[1] : 0, b = m && m[2] ? +m[2] : data.length - 1; r.writeHead(206, { 'content-length': b - a + 1, 'content-range': `bytes ${a}-${b}/${data.length}`, etag: '"x"' });
+      r.write(data.subarray(a, Math.min(b + 1, a + 120000))); if (a + 120000 > b) r.end(); else setTimeout(() => r.destroy(), 30);
+    }); await new Promise((ok) => bad.listen(0, '127.0.0.1', ok)); const u = 'http://127.0.0.1:' + bad.address().port, { eng } = mk('m'), r = eng.add([u + '/bez.bin', u + '/rwie.bin']);
+    for (const x of r) { const i = await done(eng, x.id, 60000); assert.strictEqual(i.status, 'done', i.name + ' ' + i.error); assert.ok(fs.readFileSync(i.path).equals(data), 'uszkodzony plik ' + i.name); } assert.ok(n['/rwie.bin'] > 20); eng.stopAll(); bad.close(); }
+
   srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
   console.log('OK');
   process.exit(0);
