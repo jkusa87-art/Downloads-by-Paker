@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [baseline, supported-runtime]
+        variant: [hardened-build-toolchain]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@v4
@@ -23,8 +23,8 @@ jobs:
           VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
-          if [ "$VARIANT" = "supported-runtime" ]; then
-            node -e 'const fs=require("fs"), p=require("./package.json"); p.devDependencies.electron="45.8.2"; p.devDependencies["electron-builder"]="26.18.0"; fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
+          if [ "$VARIANT" = "hardened-build-toolchain" ]; then
+            node -e 'const fs=require("fs"), p=require("./package.json"); p.devDependencies.electron="45.8.2"; p.devDependencies["electron-builder"]="26.18.0"; Object.assign(p.overrides,{"tar@<8.0.2":"8.0.5","minimatch@>=7.0.0 <11.0.25":"11.0.25","@electron/universal":{"minimatch":"11.0.25"},"@isaacs/nonrecursive-glob-match@>=1.0.1 <=1.1.10":"1.1.11","semver@>=7.0.0 <7.8.6":"7.8.6"}); fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
             npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
           test -s package-lock.json
@@ -37,7 +37,7 @@ jobs:
           cp package.json package-lock.json audit-results/
           npm audit --json --ignore-scripts > audit-results/audit-all.json || test "$?" -eq 1
           npm audit --omit=dev --json --ignore-scripts > audit-results/audit-prod.json || test "$?" -eq 1
-          node -e 'for(const n of ["all","prod"]){const a=require("./audit-results/audit-"+n+".json"); if(!a.metadata||!a.metadata.vulnerabilities||a.error)throw Error("audit unavailable"); console.log(n,JSON.stringify(a.metadata.vulnerabilities)); console.log(Object.keys(a.vulnerabilities||{}).join(", "));}'
+          node -e 'for(const n of ["all","prod"]){const a=require("./audit-results/audit-"+n+".json"); if(!a.metadata||!a.metadata.vulnerabilities||a.error)throw Error("audit unavailable"); console.log(n,JSON.stringify(a.metadata.vulnerabilities)); console.log(Object.keys(a.vulnerabilities||{}).join(", ")); if(n==="prod"){for(const [k,v] of Object.entries(a.vulnerabilities||{})){console.log(k,JSON.stringify({severity:v.severity,range:v.range,via:(v.via||[]).map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range}),fixAvailable:v.fixAvailable}));}}}'
       - uses: actions/upload-artifact@v4
         with:
           name: dependency-audit-${{ matrix.variant }}
