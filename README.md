@@ -8,6 +8,7 @@
   <a href="https://github.com/jkusa87-art/Downloads-by-Paker/releases"><img src="https://img.shields.io/github/downloads/jkusa87-art/Downloads-by-Paker/total?label=pobrania&style=for-the-badge" alt="Liczba pobrań"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/licencja-GPL%20v3-green?style=for-the-badge" alt="GPL v3"></a>
   <img src="https://img.shields.io/badge/działa%20na-Windows%20%7C%20Android%20%7C%20Linux-blue?style=for-the-badge" alt="Windows | Android | Linux">
+  <a href="https://pakersoft.com/pomoc/?app=downloads&lang=pl"><img src="https://img.shields.io/badge/instrukcja-jak%20to%20działa-7c3aed?style=for-the-badge" alt="Instrukcja: jak to działa"></a>
   <a href="https://pakersoft.com/?app=downloads"><img src="https://img.shields.io/badge/strona-pakersoft.com-c2410c?style=for-the-badge" alt="pakersoft.com"></a>
 </p>
 
@@ -15,7 +16,7 @@
 
 **Pobierze wszystko, szybko.**
 
-Menedżer pobierania: kilka połączeń naraz dla jednego pliku, wznawianie przerwanych pobierań, kolejka, limit prędkości, weryfikacja sumy SHA-256 i dodawanie wielu adresów naraz. Na Androidzie korzysta z systemowego menedżera pobierań. Torrenty (linki magnet i pliki .torrent) działają na Windows, Linuxie i Androidzie 9 lub nowszym. Na komputerze także logowanie do serwisów z plikami w oknie programu.
+Menedżer pobierania: kilka połączeń naraz dla jednego pliku, wznawianie przerwanych pobierań, kolejka, limit prędkości, weryfikacja sumy SHA-256 i dodawanie wielu adresów naraz. Na Androidzie korzysta z systemowego menedżera pobierań. Torrenty (linki magnet i pliki .torrent) działają na Windows, Linuxie i Androidzie 9 lub nowszym. Na komputerze także logowanie do serwisów z plikami w oknie programu. Do tego statystyki z wykresem i przenoszenie torrentów z qBittorrenta.
 
 ## 📥 Pobierz
 
@@ -30,6 +31,16 @@ Zawsze najnowsza wersja. Za darmo i bez konta.
 Windows może pokazać ostrzeżenie SmartScreen, bo pliki nie mają płatnego podpisu cyfrowego. Sumy kontrolne są w pliku `SHA256SUMS.txt` przy wydaniu.
 
 Wszystkie programy zainstalujesz i zaktualizujesz jednym kliknięciem w **[Menedżerze Paker](https://github.com/jkusa87-art/Paker-Menedzer)**.
+
+## 🎬 Jak to działa
+
+Krótkie animowane instrukcje krok po kroku, do obejrzenia albo przeczytania: **[zobacz wszystkie](https://pakersoft.com/pomoc/?app=downloads&lang=pl)**.
+
+- [Pobierz plik](https://pakersoft.com/pomoc/?app=downloads&lang=pl&g=0)
+- [Pobierz torrent](https://pakersoft.com/pomoc/?app=downloads&lang=pl&g=1)
+- [Pliki z serwisów z logowaniem](https://pakersoft.com/pomoc/?app=downloads&lang=pl&g=2)
+- [Steruj z telefonu](https://pakersoft.com/pomoc/?app=downloads&lang=pl&g=3)
+- [Podcasty i nowości same się pobierają](https://pakersoft.com/pomoc/?app=downloads&lang=pl&g=4)
 
 ## 💬 Uwagi i pomysły
 
@@ -51,7 +62,7 @@ Coś nie działa albo czegoś brakuje? **[Napisz albo nagraj wiadomość głosow
   <a href="https://pakersoft.com/?app=radio"><img src="https://pakersoft.com/banner/radio.png" width="48" height="48" alt="Radio by Paker" title="Radio by Paker"></a>
   <a href="https://pakersoft.com/?app=iptv"><img src="https://pakersoft.com/banner/iptv.png" width="48" height="48" alt="IPTV by Paker" title="IPTV by Paker"></a>
   <a href="https://pakersoft.com/?app=wifi-scanner"><img src="https://pakersoft.com/banner/wifi-scanner.png" width="48" height="48" alt="Skaner Wi-Fi by Paker" title="Skaner Wi-Fi by Paker"></a>
-  <a href="https://pakersoft.com/?app=remote"><img src="https://pakersoft.com/banner/remote.png" width="48" height="48" alt="Pomoc Zdalna by Paker" title="Pomoc Zdalna by Paker"></a>
+  <a href="https://pakersoft.com/?app=remote"><img src="https://pakersoft.com/banner/remote.png" width="48" height="48" alt="Pomoc i Dostęp Zdalny by Paker" title="Pomoc i Dostęp Zdalny by Paker"></a>
   <a href="https://pakersoft.com/?app=hardcheck"><img src="https://pakersoft.com/banner/hardcheck.png" width="48" height="48" alt="HardCheck by Paker" title="HardCheck by Paker"></a>
   <a href="https://pakersoft.com/?app=qr"><img src="https://pakersoft.com/banner/qr.png" width="48" height="48" alt="QR Skaner i Generator by Paker" title="QR Skaner i Generator by Paker"></a>
 </p>
