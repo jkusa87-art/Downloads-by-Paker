@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, net, WebContentsView } = require('electron');
+require('./menu-pol.js'); // Wklej pod prawym przyciskiem
 const path = require('path');
 let engineDir = null;
 const saveDir = require('./paker-folder')('Pobieranie i Torrent', 'Downloader and Torrent', { get: () => (engineDir ? engineDir.get() : ''), set: (d) => engineDir.set(d) }); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach
@@ -111,7 +112,6 @@ else {
   /* ustawienia samego programu na komputerze: porządek w folderach, folder obserwowany, skanowanie */
   const progFile = path.join(app.getPath('userData'), 'program.json');
   const prog = { sort: false, watch: '', scan: true, lang: '', scans: {}, noTor: false };
-  require('./menu-pol.js')(() => prog.lang);
   try { const p = JSON.parse(fs.readFileSync(progFile, 'utf8')); for (const k of Object.keys(prog)) if (typeof p[k] === typeof prog[k] && p[k] !== null) prog[k] = p[k]; } catch (err) { /* pierwsze uruchomienie */ }
   const saveProg = () => { try { fs.writeFileSync(progFile + '.tmp', JSON.stringify(prog)); fs.renameSync(progFile + '.tmp', progFile); } catch (err) { /* następnym razem */ } };
   const tell = (st) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', st); };
