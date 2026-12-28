@@ -20,6 +20,7 @@
     "productName": "Downloads by Paker",
     "files": [
       "main.js",
+      "menu-pol.js",
       "paker-folder.js", "preload.js",
       "app/**/*",
       "build/icon.png",

@@ -58,6 +58,7 @@ function createWindow() {
 }
 
 Menu.setApplicationMenu(null);
+require('./menu-pol.js')(() => prog.lang);
 /* próba w budowaniu: czy spakowany program potrafi uruchomić torrenty (natywne dodatki potrafią wywrócić Electrona) */
 if (process.argv.includes('--proba-torrentow')) {
   app.whenReady().then(async () => {
