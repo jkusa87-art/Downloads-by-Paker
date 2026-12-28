@@ -278,6 +278,12 @@ class MainActivity : Activity() {
 
     /** Most JS → Android (wywoływany ze strony jako window.PakerAndroid). */
     inner class Bridge {
+        @JavascriptInterface fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+        /** „Aktualizuj” przy nowej wersji: Menedżer aplikacji Paker instaluje sam; bez niego program otwiera plik z wydania. */
+        @JavascriptInterface fun openManager(): Boolean {
+            val p = "io.github.jkusa87art.pakermenedzer"; val i = packageManager.getLaunchIntentForPackage(p) ?: packageManager.getLeanbackLaunchIntentForPackage(p) ?: return false
+            runOnUiThread { try { startActivity(i) } catch (e: android.content.ActivityNotFoundException) { } }; return true
+        }
         @JavascriptInterface
         fun saveFile(b64: String, name: String, mime: String): Boolean {
             return try {

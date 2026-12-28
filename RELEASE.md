@@ -1,5 +1,5 @@
-## 0.7.4
+## 0.7.5
 
-Komputer: bardzo duże pliki pobierają się do końca mimo zrywającego się połączenia. Program sam wznawia pobieranie w tym samym miejscu tyle razy, ile trzeba, a na brakującą sieć czeka do pół godziny. Naprawione: z serwera, który nie pozwala wznawiać, zerwane pobieranie mogło zapisać uszkodzony plik, teraz zaczyna się od nowa.
+Gdy pojawi się nowa wersja, program zapyta: „Aktualizuj” albo „Pomiń”. Pominięta wersja już nie wraca, a o następnej program zapyta znowu.
 
-Computer: very large files now finish even on an unstable connection. The app resumes from the same place as many times as needed and waits up to half an hour for the network. Fixed: from a server that does not support resuming, an interrupted download could leave a damaged file; it now starts again from the beginning.
+When a new version is out, the program asks: “Update” or “Skip”. A skipped version does not come back, and the program asks again about the next one.
