@@ -1,5 +1,5 @@
-## 0.7.6
+## 0.7.7
 
-Na komputerze prawy przycisk myszy w polach tekstowych otwiera menu „Wytnij, Kopiuj, Wklej, Zaznacz wszystko”, więc adres można wkleić myszą.
+Nowa ikona i animacja programu. Działanie bez zmian.
 
-On computers, right-clicking a text field opens a “Cut, Copy, Paste, Select all” menu, so an address can be pasted with the mouse.
+New app icon and animation. The app works as before.
