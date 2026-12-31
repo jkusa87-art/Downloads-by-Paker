@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, net, WebContentsView } = require('electron');
 require('./menu-pol.js'); // Wklej pod prawym przyciskiem
+const idle = require('./zajete.js'); // przed pierwszym ipcMain.handle
 const path = require('path');
 let engineDir = null;
 const saveDir = require('./paker-folder')('Pobieranie i Torrent', 'Downloader and Torrent', { get: () => (engineDir ? engineDir.get() : ''), set: (d) => engineDir.set(d) }); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach
@@ -262,12 +263,42 @@ else {
     if (r.canceled || !r.filePaths[0]) return false;
     return getEngine().setDir(r.filePaths[0]);
   });
-  app.on('before-quit', () => { try { phone.stop(); if (preview) preview.stop(); if (services) services.stopAll(); if (torrents) { torrents.stopAll(); measure(); } stats.save(); if (dlEngine) dlEngine.stopAll(); } catch (x) { /* zamykanie */ } });
+  const bye = () => { try { phone.stop(); if (preview) preview.stop(); if (services) services.stopAll(); if (torrents) { torrents.stopAll(); measure(); } stats.save(); if (dlEngine) dlEngine.stopAll(); } catch (x) { /* zamykanie */ } };
+  app.on('before-quit', bye);
+
+  /* ---------- aktualizacja otwartego programu (wznowienie.js): pobierania stają, a po aktualizacji ruszają od tego samego miejsca ---------- */
+  const resumeFile = path.join(app.getPath('userData'), 'wznow.json'), ACTIVE = ['queued', 'probing', 'downloading', 'verifying'];
+  const draft = (d) => win.webContents.executeJavaScript(`window.pakerSzkic ? window.pakerSzkic(${JSON.stringify(d || null)}) : null`);
+  async function saveWork() {
+    if (!win || win.isDestroyed()) return true;
+    const eng = getEngine(), tor = getTorrents(), web = eng.list().items.filter((i) => ACTIVE.includes(i.status));
+    // plik ze strony serwisu i plik z serwera bez wznawiania zaczęłyby się od zera, więc najpierw muszą się skończyć
+    const mayStop = () => !(services && services.list().some((i) => i.status !== 'error')) && !web.some((i) => i.status === 'downloading' && !i.ranges && i.got > 0) && !tor.making() && !scanning;
+    if (!mayStop() || !(await idle())) return false;
+    const text = await draft(); if (!text) return false; // otwarte okienko z niedokończonym torrentem
+    win.webContents.session.flushStorageData(); await new Promise((r) => setTimeout(r, 1000)); // Chromium zapisuje localStorage na dysk w osobnym procesie
+    if (!mayStop() || !(await idle(0))) return false;
+    const w = { at: Date.now(), web: web.map((i) => i.id), tor: tor.list().filter((i) => ACTIVE.includes(i.status)).map((i) => i.id), after: after.get(), draft: text };
+    after.set(''); // zatrzymanie pobierań to nie ich koniec: komputer nie może się teraz wyłączyć
+    for (const i of [...web].sort((a, b) => (b.status === 'queued') - (a.status === 'queued'))) eng.act(i.id, 'pause'); // najpierw kolejka, żeby nic nowego nie ruszyło
+    for (let n = 0; n < 60 && eng._runs.size; n++) await new Promise((r) => setTimeout(r, 100));
+    fs.writeFileSync(resumeFile, JSON.stringify(w)); bye();
+    await new Promise((r) => setTimeout(r, 500));
+    return true;
+  }
+  function resumeWork() {
+    let w; try { w = JSON.parse(fs.readFileSync(resumeFile, 'utf8')); fs.unlinkSync(resumeFile); } catch (x) { return; } // zwykłe uruchomienie
+    if (!(Date.now() - w.at < 86400000)) return;
+    for (const id of w.web) getEngine().act(id, 'resume');
+    if (!getTorrents().opts.auto) for (const id of w.tor) getTorrents().act(id, 'resume'); // zwykle torrenty wracają same
+    after.set(w.after); win.webContents.once('did-finish-load', () => draft(w.draft).catch(() => {}));
+  }
 
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => { cb(false) });
     session.defaultSession.setPermissionCheckHandler((wc, permission, origin, details) => { return false; });
-    createWindow();
+    createWindow(); resumeWork();
+    require('./wznowienie.js')(app, saveWork);
   });
   app.on('window-all-closed', () => app.quit());
 }

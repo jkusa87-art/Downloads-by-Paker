@@ -258,6 +258,12 @@
   /* pole rośnie przy wielu adresach; Enter dodaje, Shift+Enter to nowy wiersz */
   const grow = () => { const e = $('#uUrls'); e.style.height = 'auto'; e.style.height = Math.min(e.scrollHeight + 2, 150) + 'px'; };
   $('#uUrls').addEventListener('input', grow);
+  /* aktualizacja otwartego programu (desktop/main.js): oddaje albo przywraca wpisane adresy; null = otwarte okienko, w którym coś jest wypełniane */
+  window.pakerSzkic = (d) => {
+    if (d) { $('#uUrls').value = d.urls || ''; if ($('#uSha')) $('#uSha').value = d.sha || ''; grow(); return d; }
+    const o = document.getElementById('dlg'); if (o && o.querySelector('input:not([type=checkbox]), textarea:not([readonly])')) return null;
+    return { urls: $('#uUrls').value, sha: $('#uSha') ? $('#uSha').value : '' };
+  };
   $('#uUrls').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#bAdd').click(); } });
   $('#bPaste').onclick = async () => {
     try { const t = android && window.PakerAndroid.pasteText ? window.PakerAndroid.pasteText() : await navigator.clipboard.readText(); if (t) { const e = $('#uUrls'); e.value = (e.value ? e.value.replace(/\s*$/, '\n') : '') + t.trim(); grow(); } }

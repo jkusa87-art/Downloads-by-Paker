@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Downloads by Paker"
 !define EXE "Downloads by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.7.7"
+  !define VERSION "0.7.8"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
@@ -31,6 +31,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
 !include "skroty.nsh"
+!include "wznowienie.nsh"
 
 !define MUI_ICON "icon.ico"
 !define MUI_UNICON "icon.ico"
@@ -261,6 +262,7 @@ Section "Program" SecMain
   SectionIn RO
   SetShellVarContext all
   ; zamknij działającą wersję (aktualizacja)
+  !insertmacro PakerZapiszPrace "Downloads by Paker"
   nsExec::Exec 'taskkill /im "${EXE}" /f'
   Sleep 400
   ; folder instalacji zawsze kończy się na „Downloads by Paker” – odinstalowanie nie usunie cudzych plików

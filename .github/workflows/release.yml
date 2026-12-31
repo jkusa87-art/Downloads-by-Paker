@@ -55,6 +55,7 @@ jobs:
           node ../tests/kojarzenie.cjs
           node ../tests/ikony.cjs
           xvfb-run -a ./dist/linux-unpacked/downloads-by-paker --no-sandbox --proba-torrentow
+          xvfb-run -a node ../tests/wznowienie.cjs
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: desktop/dist/Downloads-Linux.AppImage, if-no-files-found: error }
   desktop-windows:
@@ -104,6 +105,9 @@ jobs:
           $own = (Get-ItemProperty 'HKCU:\Software\Classes\.torrent').'(default)'
           Get-Process 'Downloads by Paker' -ErrorAction SilentlyContinue | Stop-Process -Force
           if ($own -ne 'PakerDownloads.torrent') { throw "po starcie: $own" }
+      - name: Aktualizacja otwartego programu
+        shell: pwsh
+        run: ./tests/wznowienie.ps1 -Setup Downloads-Windows.exe -Exe "$env:ProgramFiles\Downloads by Paker\Downloads by Paker.exe"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "Downloads-*.exe", if-no-files-found: error }
   android:
