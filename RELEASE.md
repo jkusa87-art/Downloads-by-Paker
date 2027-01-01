@@ -1,5 +1,5 @@
-## 0.7.9
+## 0.7.10
 
-Kody QR tworzy teraz nasz własny generator, napisany od zera. Działają tak samo i nadal powstają bez internetu.
+Program ma teraz te same kolory co pakersoft.com i pozostałe programy Paker: ten sam pomarańczowy, to samo jasne i ciemne tło. Działanie i Twoje ustawienia się nie zmieniły.
 
-QR codes are now made by our own generator, written from scratch. They work the same and are still created offline.
+The program now uses the same colors as pakersoft.com and the other Paker programs: the same orange and the same light and dark backgrounds. How it works and your settings have not changed.

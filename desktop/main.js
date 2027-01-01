@@ -50,7 +50,7 @@ function appTitle() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1180, height: 780, minWidth: 700, minHeight: 520, backgroundColor: '#0f1420',
+    width: 1180, height: 780, minWidth: 700, minHeight: 520, backgroundColor: '#0b101b',
     title: appTitle(), icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

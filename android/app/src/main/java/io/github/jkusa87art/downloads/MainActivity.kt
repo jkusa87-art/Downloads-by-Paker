@@ -63,11 +63,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.parseColor("#0F1420")
-        window.navigationBarColor = Color.parseColor("#0F1420")
+        window.statusBarColor = Color.parseColor("#0B101B")
+        window.navigationBarColor = Color.parseColor("#0B101B")
 
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#0F1420"))
+        web.setBackgroundColor(Color.parseColor("#0B101B"))
         setContentView(PakerEdge.wrap(this, web))
 
         val loader = WebViewAssetLoader.Builder()
