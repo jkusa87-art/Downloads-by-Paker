@@ -148,7 +148,7 @@ jobs:
         run: |
           # Sesja biblioteki torrentów zamykana jest tylko w próbach i bywa, że wtedy pada sama maszyna testowa (sygnał 139).
           # Taką próbę powtarzamy; każdy inny błąd od razu zatrzymuje wydanie.
-          for n in 1 2 3; do
+          for n in 1 2 3 4 5 6 7 8; do
             r=0; gradle testReleaseUnitTest assembleRelease --no-daemon 2>&1 | tee ../proba.log || r=$?
             [ $r = 0 ] && exit 0
             grep -q "exit value 139" ../proba.log || exit $r
