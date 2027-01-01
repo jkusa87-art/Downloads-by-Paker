@@ -1,5 +1,5 @@
-## 0.7.10
+## 0.7.11
 
-Program ma teraz te same kolory co pakersoft.com i pozostałe programy Paker: ten sam pomarańczowy, to samo jasne i ciemne tło. Działanie i Twoje ustawienia się nie zmieniły.
+Okno ustawień i dolny pasek mają teraz te same kolory co reszta programu, strona PakerSoft.com i Menedżer Paker, w jasnym i ciemnym wyglądzie. Napisy są czytelniejsze.
 
-The program now uses the same colors as pakersoft.com and the other Paker programs: the same orange and the same light and dark backgrounds. How it works and your settings have not changed.
+The settings window and the bottom bar now use the same colours as the rest of the program, PakerSoft.com and Paker Manager, in both the light and dark look. Text is easier to read.
