@@ -44,7 +44,6 @@ class MainActivity : Activity() {
     private var fileCb: ValueCallback<Array<Uri>>? = null
 
     private companion object {
-        private var goneAt = -60_000L
         const val REQ_FILE = 12
         const val REQ_TORRENT = 13
         const val REQ_STORAGE = 14
@@ -83,13 +82,6 @@ class MainActivity : Activity() {
         s.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
 
         web.webViewClient = object : WebViewClient() {
-            /* Gdy systemowi zabraknie pamięci, zamyka proces strony. Bez tej obsługi Android zamykał wtedy cały program, razem z trwającym pobieraniem. */
-            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
-                android.util.Log.w("PakerDownloads", "WebView renderer gone, crash=" + detail.didCrash())
-                (view.parent as? android.view.ViewGroup)?.removeView(view)
-                gone = true; if (shown) window.decorView.post { revive() }
-                return true
-            }
             // pliki programu + (tylko jeśli program tego wymaga) wskazane serwery; reszta jest blokowana
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 if (localOrigin(request.url) && request.url.path?.startsWith("/assets/") == true) loader.shouldInterceptRequest(request.url)
@@ -144,17 +136,6 @@ class MainActivity : Activity() {
         web.loadUrl(APP_URL)
         if (savedInstanceState == null) incoming(intent)
     }
-
-    private var gone = false
-    /** Okno od nowa: od razu, gdy je widać, a w tle dopiero po powrocie. Usługa działa przez cały czas. */
-    private fun revive() {
-        if (!gone || isFinishing || isDestroyed) return
-        gone = false; val now = android.os.SystemClock.elapsedRealtime(); val again = now - goneAt < 10_000; goneAt = now
-        if (again) finish() else recreate() // pada raz za razem: nie kręcimy się w kółko
-    }
-    private var shown = false
-    override fun onStart() { super.onStart(); shown = true; if (gone) window.decorView.post { revive() } }
-    override fun onStop() { shown = false; super.onStop() }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

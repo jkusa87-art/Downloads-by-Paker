@@ -236,7 +236,6 @@ jobs:
           "$adb_bin" shell settings put global transition_animation_scale 0
           "$adb_bin" shell settings put global animator_duration_scale 0
           bash tests/android-torrent.sh
-          bash tests/silnik.sh io.github.jkusa87art.downloads io.github.jkusa87art.downloads.MainActivity
       - if: env.UNSIGNED_APK != 'true'
         uses: actions/upload-artifact@v4
         with: { name: android, path: Downloads-Android.apk, if-no-files-found: error }
